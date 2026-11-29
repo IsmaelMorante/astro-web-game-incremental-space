@@ -1,11 +1,7 @@
-import { experimental_AstroContainer as AstroContainer } from 'astro/container';
-import reactRenderer from '@astrojs/react/server.js';
+/// <reference types="vite/client" />
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import indexHtmlRaw from '../../index.html?raw';
 import pkg from '../../package.json';
-import layoutRaw from '../../src/layouts/Layout.astro?raw';
-import IndexPage from '../../src/pages/index.astro';
-import orbitTitanGameRaw from '../../src/features/orbita-titan/OrbitTitanGame.tsx?raw';
-import controlPanelRaw from '../../src/features/orbita-titan/components/ControlPanel.tsx?raw';
 import {
   clearSaveData,
   exportSaveJson,
@@ -20,6 +16,12 @@ import {
 } from '../../src/features/orbita-titan/game/types';
 
 const EXCLUDED_DEPENDENCIES = [
+  'astro',
+  '@astrojs/react',
+  'react',
+  'react-dom',
+  'tailwindcss',
+  'lucide-react',
   'express',
   'dotenv',
   '@google/genai',
@@ -30,64 +32,79 @@ const EXCLUDED_DEPENDENCIES = [
   '@types/express',
 ] as const;
 
-describe('Adversarial H6.1 — Dependencias excluidas y configuración', () => {
-  it('package.json no declara ninguna dependencia excluida del prototipo anterior', () => {
-    const typedPkg = pkg as {
-      dependencies?: Record<string, string>;
-      devDependencies?: Record<string, string>;
-    };
+const REQUIRED_DEPENDENCIES = ['phaser', 'vite', 'vitest', 'typescript'] as const;
 
-    const allDeps = {
-      ...(typedPkg.dependencies ?? {}),
-      ...(typedPkg.devDependencies ?? {}),
-    };
+function isStringRecord(value: unknown): value is Record<string, string> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+  return Object.values(value).every((entry) => typeof entry === 'string');
+}
+
+function readPackageDependencies(manifest: unknown): {
+  dependencies: Record<string, string>;
+  devDependencies: Record<string, string>;
+  allDeps: Record<string, string>;
+} {
+  if (typeof manifest !== 'object' || manifest === null) {
+    throw new Error('package.json inválido');
+  }
+  const record = manifest as Record<string, unknown>; // Validado previamente como objeto no nulo
+  const dependencies = isStringRecord(record.dependencies) ? record.dependencies : {};
+  const devDependencies = isStringRecord(record.devDependencies) ? record.devDependencies : {};
+  return {
+    dependencies,
+    devDependencies,
+    allDeps: { ...dependencies, ...devDependencies },
+  };
+}
+
+describe('Adversarial H6.1 (R1, R12) — Dependencias Vite + TypeScript + Phaser sin Astro ni React', () => {
+  it('R1: package.json excluye astro, react, tailwind, lucide-react y dependencias del prototipo anterior', () => {
+    const { allDeps } = readPackageDependencies(pkg);
 
     for (const excluded of EXCLUDED_DEPENDENCIES) {
       expect(allDeps).not.toHaveProperty(excluded);
     }
   });
-});
 
-describe('Adversarial H6.1 — Hidratación Astro client:only="react" sin SSR', () => {
-  it('src/pages/index.astro monta OrbitTitanGame con client:only="react" y sin contenido SSR', async () => {
-    const container = await AstroContainer.create();
-    container.addServerRenderer({
-      name: '@astrojs/react',
-      renderer: reactRenderer,
-    });
-    container.addClientRenderer({
-      name: '@astrojs/react',
-      entrypoint: '@astrojs/react/client.js',
-    });
+  it('R1: package.json declara phaser (^3.90), vite, vitest y typescript', () => {
+    const { dependencies, allDeps } = readPackageDependencies(pkg);
 
-    const html = await container.renderToString(IndexPage);
+    for (const required of REQUIRED_DEPENDENCIES) {
+      expect(allDeps).toHaveProperty(required);
+    }
+    expect(dependencies).toHaveProperty('phaser');
+    expect(dependencies.phaser).toMatch(/^\^?3\.90\./);
+  });
 
-    expect(html).toContain('<astro-island');
-    expect(html).toContain('client="only"');
-    expect(html).toContain('OrbitTitanGame');
-    // Sin SSR del componente React ni del DOM del juego
-    expect(html).not.toContain('<main');
-    expect(html).not.toContain('Iniciar misión');
-    expect(html).not.toContain('Continuar partida');
+  it('R1, R12: no existen archivos heredados astro.config.mjs ni renderer.ts', () => {
+    const astroConfigs = import.meta.glob('/astro.config.mjs');
+    const legacyRenderers = import.meta.glob(['/renderer.ts', '/src/**/renderer.ts']);
+
+    expect(Object.keys(astroConfigs)).toEqual([]);
+    expect(Object.keys(legacyRenderers)).toEqual([]);
   });
 });
 
-describe('Adversarial H6.1 — Layout y prevención de scroll doble', () => {
-  it('src/layouts/Layout.astro no define resets globales sin capa ni overflow-y conflictivo en body', () => {
-    expect(layoutRaw).toContain("import '../styles/orbita-titan.css';");
-    expect(layoutRaw).not.toContain('<style is:global>');
-    expect(layoutRaw).not.toContain('overflow-y-scroll');
-    expect(layoutRaw).not.toContain('overflow-y-auto');
-  });
-
-  it('OrbitTitanGame y ControlPanel aíslan el viewport (100dvh + overflow-hidden) y limitan el scroll vertical al panel', () => {
-    expect(orbitTitanGameRaw).toContain('h-[100dvh]');
-    expect(orbitTitanGameRaw).toContain('overflow-hidden');
-    expect(controlPanelRaw).toContain('overflow-y-auto overflow-x-hidden');
+describe('Adversarial H6.1 (R1, R12) — index.html: viewport, prevención de scroll doble y Google Fonts', () => {
+  it('R1, R12: index.html contiene #app, overflow: hidden, touch-action: none y enlaces de Google Fonts', () => {
+    expect(indexHtmlRaw).toContain('<div id="app"></div>');
+    expect(indexHtmlRaw).toMatch(/#app\s*\{/);
+    expect(indexHtmlRaw).toContain('overflow: hidden;');
+    expect(indexHtmlRaw).toContain('touch-action: none;');
+    expect(indexHtmlRaw).toContain('https://fonts.googleapis.com');
+    expect(indexHtmlRaw).toContain('https://fonts.gstatic.com');
+    expect(indexHtmlRaw).toContain('Oxanium');
+    expect(indexHtmlRaw).toContain('DM+Sans');
+    expect(indexHtmlRaw).toContain('JetBrains+Mono');
+    expect(indexHtmlRaw).not.toContain('<astro-island');
+    expect(indexHtmlRaw).not.toContain('overflow-y-scroll');
+    expect(indexHtmlRaw).not.toContain('overflow-y-auto');
   });
 });
 
-describe('Adversarial H6.1 — storage.ts resiliencia ante corrupción, inglés, cuota y sin localStorage', () => {
+describe('Adversarial H6.1 (R11) — storage.ts resiliencia ante corrupción, inglés, cuota y sin localStorage', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
