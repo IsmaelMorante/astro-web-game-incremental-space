@@ -10,6 +10,18 @@ export class ParticleManager {
   private shockwaves: Shockwave[] = [];
   private floatingTexts: FloatingText[] = [];
 
+  getParticles(): readonly Particle[] {
+    return this.particles;
+  }
+
+  getShockwaves(): readonly Shockwave[] {
+    return this.shockwaves;
+  }
+
+  getFloatingTexts(): readonly FloatingText[] {
+    return this.floatingTexts;
+  }
+
   clear(): void {
     this.particles.length = 0;
     this.shockwaves.length = 0;
@@ -225,83 +237,6 @@ export class ParticleManager {
       ft.vy *= 0.97;
       ft.life -= dt;
       if (ft.life <= 0) this.floatingTexts.splice(i, 1);
-    }
-  }
-
-  renderShockwaves(ctx: CanvasRenderingContext2D): void {
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    for (const sw of this.shockwaves) {
-      const alpha = Math.max(0, sw.life / sw.maxLife);
-      ctx.globalAlpha = alpha * 0.45;
-      ctx.strokeStyle = sw.color;
-      ctx.lineWidth = sw.lineWidth * 2.4;
-      ctx.beginPath();
-      ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.globalAlpha = alpha;
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = Math.max(1, sw.lineWidth * 0.7);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  renderParticles(ctx: CanvasRenderingContext2D): void {
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    for (const pt of this.particles) {
-      ctx.save();
-      ctx.globalAlpha = pt.alpha;
-      if (pt.shape === 'shard') {
-        ctx.translate(pt.x, pt.y);
-        ctx.rotate(pt.rotation || 0);
-        ctx.strokeStyle = pt.color;
-        ctx.fillStyle = pt.color;
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(pt.radius * 1.15, 0);
-        ctx.lineTo(-pt.radius * 0.75, -pt.radius * 0.65);
-        ctx.lineTo(-pt.radius * 0.45, pt.radius * 0.75);
-        ctx.closePath();
-        ctx.globalAlpha = pt.alpha * 0.35;
-        ctx.fill();
-        ctx.globalAlpha = pt.alpha;
-        ctx.stroke();
-      } else {
-        const spd = Math.hypot(pt.vx, pt.vy);
-        if (spd > 35) {
-          ctx.strokeStyle = pt.color;
-          ctx.lineWidth = Math.max(1.2, pt.radius * 0.85);
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(pt.x, pt.y);
-          ctx.lineTo(pt.x - pt.vx * 0.045, pt.y - pt.vy * 0.045);
-          ctx.stroke();
-        }
-        ctx.fillStyle = pt.color;
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
-    ctx.restore();
-  }
-
-  renderFloatingTexts(ctx: CanvasRenderingContext2D): void {
-    for (const ft of this.floatingTexts) {
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, (ft.life / ft.maxLife) * 1.35);
-      ctx.font = `700 ${Math.round(12 * ft.scale)}px "JetBrains Mono", monospace`;
-      ctx.textAlign = 'center';
-      ctx.lineWidth = 3.2;
-      ctx.strokeStyle = 'rgba(3, 5, 8, 0.94)';
-      ctx.strokeText(ft.text, ft.x, ft.y);
-      ctx.fillStyle = ft.color;
-      ctx.fillText(ft.text, ft.x, ft.y);
-      ctx.restore();
     }
   }
 }

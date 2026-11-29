@@ -1,3 +1,5 @@
+import type { FleetUnitState, MeteorStreak, WarpNode } from './entities';
+
 export type GameScreen = 'TITLE' | 'PLAYING' | 'PAUSED' | 'VICTORY';
 
 export type PlanetId = 1 | 2 | 3 | 4;
@@ -447,6 +449,53 @@ export interface HudSnapshot {
   contratoActivo: SectorContract | null;
   rachaOrbes: number;
   eventoActivo: ActiveRandomEventState | null;
+}
+
+export interface RenderFrameState {
+  planetaActual: PlanetId;
+  objetivosPorPlaneta: Record<PlanetId, number>;
+  anomaliaActiva: boolean;
+  oleadaAnomalia: number;
+  anomalyWaveKills: number;
+  stars: readonly Star[];
+  ambientMotes: readonly AmbientMote[];
+  warpGrid: readonly WarpNode[];
+  meteorStreaks: readonly MeteorStreak[];
+  activeEvent: { key: RandomEventKey; remainingSec: number; durationSec: number } | null;
+  visualTime: number;
+  hitstopTimer: number;
+  shakeIntensity: number;
+  orbs: readonly LootOrb[];
+  targets: readonly CombatTarget[];
+  beams: readonly LaserBeam[];
+  projectiles: readonly Projectile[];
+  particles: readonly Particle[];
+  shockwaves: readonly Shockwave[];
+  floatingTexts: readonly FloatingText[];
+  shipAngle: number;
+  shipHitFlash: number;
+  sobrecargaTimer: number;
+  escudoActual: number;
+  cascoActual: number;
+  stats: ShipStats;
+  mejoras: MejorasState;
+  tecnologia: Record<TechNodeKey, boolean>;
+  postura: ShipStance;
+  deflectorCooldown: number;
+  deflectorMaxCooldown: number;
+  droneOrbitAngle: number;
+  fleetUnits: readonly FleetUnitState[];
+  activeTarget: CombatTarget | null;
+  lockedTargetId: number | null;
+  pointerLogicalX: number | null;
+  pointerLogicalY: number | null;
+  orbCombo: number;
+  orbComboTimer: number;
+  bodegaLlenaAviso: boolean;
+  alertaTexto: string | null;
+  sectorTransitionFlash: number;
+  sectorTransitionColor: string;
+  disintegratorProgress: number;
 }
 
 export const LOGICAL_WIDTH = 900;
