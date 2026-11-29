@@ -1,0 +1,1183 @@
+{
+  "frames": [
+    {
+      "filename": "vfx-reactor-explosion 0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 1",
+      "frame": {
+        "x": 224,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 2",
+      "frame": {
+        "x": 448,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 3",
+      "frame": {
+        "x": 672,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 4",
+      "frame": {
+        "x": 896,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 5",
+      "frame": {
+        "x": 1120,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 6",
+      "frame": {
+        "x": 1344,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 7",
+      "frame": {
+        "x": 0,
+        "y": 200,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 8",
+      "frame": {
+        "x": 224,
+        "y": 200,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 9",
+      "frame": {
+        "x": 448,
+        "y": 200,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 10",
+      "frame": {
+        "x": 672,
+        "y": 200,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 11",
+      "frame": {
+        "x": 896,
+        "y": 200,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 12",
+      "frame": {
+        "x": 1120,
+        "y": 200,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 13",
+      "frame": {
+        "x": 1344,
+        "y": 200,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 14",
+      "frame": {
+        "x": 0,
+        "y": 400,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 15",
+      "frame": {
+        "x": 224,
+        "y": 400,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 16",
+      "frame": {
+        "x": 448,
+        "y": 400,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 17",
+      "frame": {
+        "x": 672,
+        "y": 400,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 18",
+      "frame": {
+        "x": 896,
+        "y": 400,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 19",
+      "frame": {
+        "x": 1120,
+        "y": 400,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 20",
+      "frame": {
+        "x": 1344,
+        "y": 400,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 21",
+      "frame": {
+        "x": 0,
+        "y": 600,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 22",
+      "frame": {
+        "x": 224,
+        "y": 600,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 23",
+      "frame": {
+        "x": 448,
+        "y": 600,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 24",
+      "frame": {
+        "x": 672,
+        "y": 600,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 25",
+      "frame": {
+        "x": 896,
+        "y": 600,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 26",
+      "frame": {
+        "x": 1120,
+        "y": 600,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 27",
+      "frame": {
+        "x": 1344,
+        "y": 600,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 28",
+      "frame": {
+        "x": 0,
+        "y": 800,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 29",
+      "frame": {
+        "x": 224,
+        "y": 800,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 30",
+      "frame": {
+        "x": 448,
+        "y": 800,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 31",
+      "frame": {
+        "x": 672,
+        "y": 800,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 32",
+      "frame": {
+        "x": 896,
+        "y": 800,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 33",
+      "frame": {
+        "x": 1120,
+        "y": 800,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 34",
+      "frame": {
+        "x": 1344,
+        "y": 800,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 35",
+      "frame": {
+        "x": 0,
+        "y": 1000,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 36",
+      "frame": {
+        "x": 224,
+        "y": 1000,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 37",
+      "frame": {
+        "x": 448,
+        "y": 1000,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 38",
+      "frame": {
+        "x": 672,
+        "y": 1000,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 39",
+      "frame": {
+        "x": 896,
+        "y": 1000,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 40",
+      "frame": {
+        "x": 1120,
+        "y": 1000,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 41",
+      "frame": {
+        "x": 1344,
+        "y": 1000,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 42",
+      "frame": {
+        "x": 0,
+        "y": 1200,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 43",
+      "frame": {
+        "x": 224,
+        "y": 1200,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 44",
+      "frame": {
+        "x": 448,
+        "y": 1200,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 45",
+      "frame": {
+        "x": 672,
+        "y": 1200,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 46",
+      "frame": {
+        "x": 896,
+        "y": 1200,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 47",
+      "frame": {
+        "x": 1120,
+        "y": 1200,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 48",
+      "frame": {
+        "x": 1344,
+        "y": 1200,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 49",
+      "frame": {
+        "x": 0,
+        "y": 1400,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 50",
+      "frame": {
+        "x": 224,
+        "y": 1400,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-reactor-explosion 51",
+      "frame": {
+        "x": 448,
+        "y": 1400,
+        "w": 224,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 224,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 224,
+        "h": 200
+      },
+      "duration": 33
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/patch-gg/pixelfx",
+    "version": "1",
+    "image": "vfx-reactor-explosion.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1568,
+      "h": 1600
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "vfx-reactor-explosion",
+        "from": 0,
+        "to": 51,
+        "direction": "forward"
+      }
+    ],
+    "pixelfx": {
+      "id": "explosions/plasma-explosion",
+      "name": "Plasma explosion",
+      "fps": 30,
+      "loop": false,
+      "frames": 52,
+      "frameSize": [
+        224,
+        200
+      ],
+      "pivot": [
+        112,
+        100
+      ],
+      "columns": 7
+    }
+  }
+}

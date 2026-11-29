@@ -19,16 +19,19 @@ describe('Órbita Titán — Fórmulas de combate, economía, costes y prestigio
       expect(getCannonDamage(0, 0)).toBe(10);
       expect(getCannonDamage(1, 0)).toBe(15);
       expect(getCannonDamage(5, 0)).toBe(35);
-      expect(getCannonDamage(10, 2)).toBe(10 + 5 * 10 + 12 * 2);
+      // Nivel 10 aplica hito ×2,0 sobre (10 + 5*10 + 12*2) = 84 -> 168
+      expect(getCannonDamage(10, 2)).toBe((10 + 5 * 10 + 12 * 2) * 2);
     });
 
-    it('aplica el hito +25 % de daño de impacto a partir del nivel 15', () => {
-      // Nivel 14: 10 + 5*14 = 80 (sin hito)
-      expect(getCannonDamage(14, 0)).toBe(80);
-      // Nivel 15: round((10 + 5*15) * 1.25) = round(85 * 1.25) = 106
-      expect(getCannonDamage(15, 0)).toBe(106);
-      // Nivel 20 con 2 niveles de sobremarcha: round((10 + 100 + 24) * 1.25) = 168
-      expect(getCannonDamage(20, 2)).toBe(168);
+    it('aplica el multiplicador ×2,0 en hitos cada 10 niveles (10, 20, 30...)', () => {
+      // Nivel 9: 10 + 5*9 = 55 (sin hito)
+      expect(getCannonDamage(9, 0)).toBe(55);
+      // Nivel 10: (10 + 5*10) * 2 = 120
+      expect(getCannonDamage(10, 0)).toBe(120);
+      // Nivel 19: (10 + 5*19) * 2 = 210
+      expect(getCannonDamage(19, 0)).toBe(210);
+      // Nivel 20 con 2 niveles de sobremarcha: (10 + 100 + 24) * 4 = 536
+      expect(getCannonDamage(20, 2)).toBe(536);
     });
   });
 
@@ -46,10 +49,10 @@ describe('Órbita Titán — Fórmulas de combate, economía, costes y prestigio
       expect(stats.dpsTotal).toBe(10);
     });
 
-    it('suma dpsCanon + dpsDrones + dpsFlota incluyendo multiplicadores de hitos, tecnología, talentos, prestigio, postura y sobrecarga', () => {
+    it('suma dpsCanon + dpsDrones + dpsFlota incluyendo multiplicadores de hitos, tecnología, talentos, prestigio y sobrecarga', () => {
       const save = createInitialSaveData();
-      save.mejoras.danoCanon = 10; // 60 daño, 2 proyectiles, 20 % crit (x1.6)
-      save.mejoras.cadencia = 5; // (1 + 1.25) * 1.15 = 2.59 disp/s
+      save.mejoras.danoCanon = 10; // 120 daño (60 * 2), 2 proyectiles, 20 % crit (x1.6)
+      save.mejoras.cadencia = 5; // 1 + 0.25*5 = 2.25 disp/s
       save.mejoras.dronApoyo = 5; // 2 drones, 60 daño base, 1.4 disp/s
       save.flota.caza = 2; // 2 * 28 * 2.2 = 123.2 base
       save.flota.corbeta = 1; // 1 * 85 * 1.1 = 93.5 base
@@ -68,21 +71,20 @@ describe('Órbita Titán — Fórmulas de combate, economía, costes y prestigio
         save.talentos,
         save.prestigioNivel,
         null,
-        'asalto' // +25 % daño, +20 % cadencia
+        save.prestigeNodes
       );
 
       // Verificación exacta por componente
-      // danoCanon: round(60 * 1.18 * 2.0 * 1.5 * 1.25) = round(265.5) = 266
-      expect(stats.danoCanon).toBe(266);
+      // danoCanon: round(120 * 1.18 * 2.0 * 1.5) = round(424.8) = 425
+      expect(stats.danoCanon).toBe(425);
       expect(stats.proyectilesPorDisparo).toBe(2);
-      // cadencia: round2(2.59 * 1.2) = 3.11
-      expect(stats.cadencia).toBe(3.11);
+      expect(stats.cadencia).toBe(2.25);
 
       const expectedCritMult = 1 + 0.2 * (1.6 - 1);
-      const expectedDpsCanon = 266 * 2 * 3.11 * expectedCritMult * 1.33;
+      const expectedDpsCanon = 425 * 2 * 2.25 * expectedCritMult * 1.33;
       expect(stats.dpsCanon).toBeCloseTo(expectedDpsCanon, 6);
 
-      const expectedFleetMult = 1.22 * 1.35 * 2.0 * 1.5 * 1.25;
+      const expectedFleetMult = 1.22 * 1.35 * 2.0 * 1.5;
       const expectedDanoDron = Math.round(60 * expectedFleetMult);
       expect(stats.danoDron).toBe(expectedDanoDron);
       expect(stats.dpsDrones).toBeCloseTo(expectedDanoDron * 2 * 1.4, 6);
@@ -92,26 +94,20 @@ describe('Órbita Titán — Fórmulas de combate, economía, costes y prestigio
   });
 
   describe('Costes escalados y vista previa de compra (×1 / ×5 / MÁX)', () => {
-    it('calcula el coste unitario lineal, progresión tardía tras nivel 6 y sobremarcha al superar el tope', () => {
-      // danoCanon: base 25, inc 25, tope 20
-      expect(getUpgradeCost('danoCanon', 0, 0)).toBe(25);
-      expect(getUpgradeCost('danoCanon', 1, 0)).toBe(50);
-      expect(getUpgradeCost('danoCanon', 6, 0)).toBe(25 + 25 * 6); // 175
-      // Nivel 7: lateStep = 1 -> 25 + 175 + round(25 * 0.14 * 1) = 204
-      expect(getUpgradeCost('danoCanon', 7, 0)).toBe(204);
+    it('calcula el coste exponencial sin límite de nivel (round(baseCost * growth^lv))', () => {
+      // danoCanon: base 25, growth 1.18
+      expect(getUpgradeCost('danoCanon', 0)).toBe(25);
+      expect(getUpgradeCost('danoCanon', 1)).toBe(30);
+      expect(getUpgradeCost('danoCanon', 5)).toBe(57);
+      expect(getUpgradeCost('danoCanon', 50)).toBe(Math.round(25 * Math.pow(1.18, 50)));
 
-      // Sobremarcha tras alcanzar tope 20
-      const overdriveCost0 = getUpgradeCost('danoCanon', 20, 0);
-      const overdriveCost1 = getUpgradeCost('danoCanon', 20, 1);
-      expect(overdriveCost0).not.toBeNull();
-      expect(overdriveCost1!).toBeGreaterThan(overdriveCost0!);
-
-      // Autoventa es única y no admite sobremarcha
-      expect(getUpgradeCost('autoventa', 0, 0)).toBe(500);
-      expect(getUpgradeCost('autoventa', 1, 0)).toBeNull();
+      // reactorIman: base 30, growth 1.16
+      expect(getUpgradeCost('reactorIman', 0)).toBe(30);
+      expect(getUpgradeCost('reactorIman', 1)).toBe(35);
+      expect(getUpgradeCost('reactorIman', 25)).toBe(Math.round(30 * Math.pow(1.16, 25)));
     });
 
-    it('calcula getBulkUpgradePreview correctamente para ×1, ×5 y MÁX', () => {
+    it('calcula getBulkUpgradePreview correctamente para ×1, ×5 y MÁX sin tope máximo', () => {
       // ×1
       expect(getBulkUpgradePreview('danoCanon', 0, 0, 1, 0)).toEqual({
         levels: 1,
@@ -119,17 +115,17 @@ describe('Órbita Titán — Fórmulas de combate, economía, costes y prestigio
         isMaxed: false,
       });
 
-      // ×5 desde nivel 0: 25 + 50 + 75 + 100 + 125 = 375
+      // ×5 desde nivel 0: 25 + 30 + 35 + 41 + 48 = 179
       expect(getBulkUpgradePreview('danoCanon', 0, 0, 5, 1000)).toEqual({
         levels: 5,
-        totalCost: 375,
+        totalCost: 179,
         isMaxed: false,
       });
 
-      // MÁX con 160 cr: compra niveles 0, 1 y 2 (25 + 50 + 75 = 150), no alcanza el 4.º (100)
-      expect(getBulkUpgradePreview('danoCanon', 0, 0, 'max', 160)).toEqual({
+      // MÁX con 100 cr: compra niveles 0, 1 y 2 (25 + 30 + 35 = 90), no alcanza el 4.º (41)
+      expect(getBulkUpgradePreview('danoCanon', 0, 0, 'max', 100)).toEqual({
         levels: 3,
-        totalCost: 150,
+        totalCost: 90,
         isMaxed: false,
       });
 
@@ -140,11 +136,11 @@ describe('Órbita Titán — Fórmulas de combate, economía, costes y prestigio
         isMaxed: false,
       });
 
-      // Mejora única ya comprada devuelve isMaxed: true
-      expect(getBulkUpgradePreview('autoventa', 1, 0, 'max', 9999)).toEqual({
-        levels: 0,
-        totalCost: null,
-        isMaxed: true,
+      // Sin tope incluso en niveles altos
+      expect(getBulkUpgradePreview('reactorIman', 30, 0, 1, 999999)).toEqual({
+        levels: 1,
+        totalCost: getUpgradeCost('reactorIman', 30),
+        isMaxed: false,
       });
     });
 

@@ -7,7 +7,7 @@ import {
   persistSaveData,
   validateSaveData,
 } from '../../src/features/orbita-titan/game/storage';
-import { SAVE_STORAGE_KEY, createInitialSaveData } from '../../src/features/orbita-titan/game/types';
+import { STORAGE_KEY, createInitialSaveData } from '../../src/features/orbita-titan/game/types';
 
 class MemoryStorage {
   private readonly store = new Map<string, string>();
@@ -41,23 +41,26 @@ describe('Órbita Titán — Persistencia, validación y migración segura', () 
     vi.unstubAllGlobals();
   });
 
-  it('guarda y carga SaveDataV1 bajo la clave astro-incremental-save-v1', () => {
-    expect(SAVE_STORAGE_KEY).toBe('astro-incremental-save-v1');
+  it('guarda y carga SaveDataV2 bajo la clave astro-incremental-save-v2', () => {
+    expect(STORAGE_KEY).toBe('astro-incremental-save-v2');
 
     const save = createInitialSaveData();
     save.creditos = 4250;
     save.nucleos = 7;
+    save.fragmentosSingularidad = 4;
+    save.prestigeNodes.ecoFlota = 2;
     save.planetaActual = 2;
     save.planetasDesbloqueados = 3;
-    save.objetivosPorPlaneta = { 1: 25, 2: 14, 3: 0, 4: 0 };
+    save.objetivosPorPlaneta = { 1: 25, 2: 14, 3: 0, 4: 0, 5: 0, 6: 0 };
     save.mejoras.danoCanon = 6;
-    save.mejoras.autoventa = true;
+    save.mejoras.reactorIman = 6;
+    save.minerales.hierro = 5;
+    save.proteccionMinerales.hierro = true;
     save.flota.caza = 2;
     save.tecnologia.imanCuantico = true;
     save.talentos.calibrePesado = 2;
     save.rango = 4;
     save.prestigioNivel = 1;
-    save.postura = 'asalto';
     save.silencio = true;
     save.estadisticas.objetivosDestruidos = 39;
     save.estadisticas.jefesDerrotados = 1;
@@ -65,7 +68,7 @@ describe('Órbita Titán — Persistencia, validación y migración segura', () 
 
     persistSaveData(save);
 
-    const raw = storage.getItem('astro-incremental-save-v1');
+    const raw = storage.getItem('astro-incremental-save-v2');
     expect(raw).not.toBeNull();
 
     const loaded = loadSaveData();
@@ -73,7 +76,7 @@ describe('Órbita Titán — Persistencia, validación y migración segura', () 
     expect(loaded.data).toEqual(save);
 
     clearSaveData();
-    expect(storage.getItem('astro-incremental-save-v1')).toBeNull();
+    expect(storage.getItem('astro-incremental-save-v2')).toBeNull();
 
     const afterClear = loadSaveData();
     expect(afterClear.hasExistingSave).toBe(false);
@@ -81,7 +84,7 @@ describe('Órbita Titán — Persistencia, validación y migración segura', () 
   });
 
   it('devuelve estado inicial limpio cuando localStorage contiene JSON corrupto', () => {
-    storage.setItem(SAVE_STORAGE_KEY, '{corrupt-json: [1, 2, ');
+    storage.setItem(STORAGE_KEY, '{corrupt-json: [1, 2, ');
 
     const loaded = loadSaveData();
     expect(loaded.hasExistingSave).toBe(false);
@@ -89,7 +92,7 @@ describe('Órbita Titán — Persistencia, validación y migración segura', () 
     expect(parseAndValidateSaveJson('{invalid json')).toBeNull();
   });
 
-  it('rechaza guardados incompatibles del prototipo anterior con campos en inglés y reinicia de forma segura', () => {
+  it('ignora guardados v1 y rechaza guardados incompatibles del prototipo anterior con campos en inglés', () => {
     const legacyEnglishPrototypeSave = {
       version: 1,
       creditos: 1200,
@@ -119,7 +122,10 @@ describe('Órbita Titán — Persistencia, validación y migración segura', () 
 
     expect(validateSaveData(legacyEnglishPrototypeSave)).toBeNull();
 
-    storage.setItem(SAVE_STORAGE_KEY, JSON.stringify(legacyEnglishPrototypeSave));
+    storage.setItem('astro-incremental-save-v1', JSON.stringify(legacyEnglishPrototypeSave));
+    expect(loadSaveData().hasExistingSave).toBe(false);
+
+    storage.setItem(STORAGE_KEY, JSON.stringify(legacyEnglishPrototypeSave));
     const loaded = loadSaveData();
 
     expect(loaded.hasExistingSave).toBe(false);
@@ -127,7 +133,7 @@ describe('Órbita Titán — Persistencia, validación y migración segura', () 
   });
 
   it('rechaza datos con versión errónea o valores fuera de rango', () => {
-    const wrongVersion = { ...createInitialSaveData(), version: 2 };
+    const wrongVersion = { ...createInitialSaveData(), version: 1 };
     expect(validateSaveData(wrongVersion)).toBeNull();
 
     const negativeCredits = { ...createInitialSaveData(), creditos: -1 };
@@ -140,9 +146,13 @@ describe('Órbita Titán — Persistencia, validación y migración segura', () 
     };
     expect(validateSaveData(invalidPlanetProgress)).toBeNull();
 
-    const overCapUpgrade = createInitialSaveData();
-    overCapUpgrade.mejoras.danoCanon = 99;
-    expect(validateSaveData(overCapUpgrade)).toBeNull();
+    const negativeUpgrade = createInitialSaveData();
+    negativeUpgrade.mejoras.danoCanon = -1;
+    expect(validateSaveData(negativeUpgrade)).toBeNull();
+
+    const overMaxPrestigeNode = createInitialSaveData();
+    overMaxPrestigeNode.prestigeNodes.ecoFlota = 11;
+    expect(validateSaveData(overMaxPrestigeNode)).toBeNull();
   });
 
   it('exporta a JSON legible y reimporta mediante parseAndValidateSaveJson', () => {
@@ -151,14 +161,13 @@ describe('Órbita Titán — Persistencia, validación y migración segura', () 
     save.nucleos = 3;
     save.mejoras.cadencia = 4;
     save.flota.corbeta = 1;
-    save.postura = 'escudo';
 
     const exported = exportSaveJson(save);
     expect(typeof exported).toBe('string');
-    expect(exported).toContain('"version": 1');
+    expect(exported).toContain('"version": 2');
 
     const reimported = parseAndValidateSaveJson(exported);
     expect(reimported).toEqual(save);
-    expect(parseAndValidateSaveJson(JSON.stringify({ version: 1, creditos: 'muchos' }))).toBeNull();
+    expect(parseAndValidateSaveJson(JSON.stringify({ version: 2, creditos: 'muchos' }))).toBeNull();
   });
 });

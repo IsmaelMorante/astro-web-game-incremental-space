@@ -1,29 +1,57 @@
 import {
-  SAVE_STORAGE_KEY,
+  FIEBRE_MINERAL_DURATION_SEC,
+  MINERALS,
+  MINERAL_LIST,
+  PRESTIGE_NODE_LIST,
+  SKILL_TREE_NODES,
+  SKILL_TREE_NODES_MAP,
+  STORAGE_KEY,
   TALENT_DEFINITIONS,
   TECH_TREE_NODES,
-  UPGRADE_DEFINITIONS,
   createInitialSaveData,
   type ContractType,
+  type EstadisticasState,
+  type FiebreMineralState,
+  type FleetFormation,
+  type FlotaState,
+  type MejorasState,
+  type MineralInventory,
+  type MineralProtectionMap,
   type PlanetId,
-  type SaveDataV1,
+  type PrestigeNodeId,
+  type RareMineralId,
+  type SaveDataV2,
   type SectorContract,
-  type ShipStance,
+  type SectorMasteryMap,
+  type SkillNodeId,
   type TalentKey,
   type TechNodeKey,
 } from './types';
 
-const VALID_STANCES: ShipStance[] = ['asalto', 'equilibrada', 'escudo'];
 const VALID_CONTRACT_TYPES: ContractType[] = [
   'bajas_manuales',
   'asteroides',
   'enemigos',
   'elites',
   'orbes_racha',
+  'minerales',
 ];
 
+const SECTOR_IDS: PlanetId[] = [1, 2, 3, 4, 5, 6];
+
+export const createDefaultSave = createInitialSaveData;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function isFiniteNonNegInt(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && Math.floor(value) === value;
+  return (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    Math.floor(value) === value
+  );
 }
 
 function isFiniteNonNegNumber(value: unknown): value is number {
@@ -31,186 +59,254 @@ function isFiniteNonNegNumber(value: unknown): value is number {
 }
 
 function isValidPlanetId(value: unknown): value is PlanetId {
-  return value === 1 || value === 2 || value === 3 || value === 4;
-}
-
-function clampInt(value: unknown, min: number, max: number): number | null {
-  if (!isFiniteNonNegInt(value)) return null;
-  if (value < min || value > max) return null;
-  return value;
+  return (
+    value === 1 ||
+    value === 2 ||
+    value === 3 ||
+    value === 4 ||
+    value === 5 ||
+    value === 6
+  );
 }
 
 function optNonNegInt(value: unknown, fallback = 0): number | null {
   if (value === undefined) return fallback;
-  if (!isFiniteNonNegInt(value)) return null;
-  return value;
+  return isFiniteNonNegInt(value) ? value : null;
 }
 
 function optNonNegNumber(value: unknown, fallback = 0): number | null {
   if (value === undefined) return fallback;
-  if (!isFiniteNonNegNumber(value)) return null;
-  return value;
+  return isFiniteNonNegNumber(value) ? value : null;
 }
 
 function optBool(value: unknown, fallback = false): boolean | null {
   if (value === undefined) return fallback;
-  if (typeof value !== 'boolean') return null;
-  return value;
+  return typeof value === 'boolean' ? value : null;
 }
 
-export function validateSaveData(raw: unknown): SaveDataV1 | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const obj = raw as Record<string, unknown>;
-
-  if (obj.version !== 1) return null;
-  if (!isFiniteNonNegNumber(obj.creditos)) return null;
-  const nucleos = optNonNegInt(obj.nucleos, 0);
-  if (nucleos === null) return null;
-
-  if (!isValidPlanetId(obj.planetaActual)) return null;
-  if (!isValidPlanetId(obj.planetasDesbloqueados)) return null;
-  if (obj.planetaActual > obj.planetasDesbloqueados) return null;
-
-  if (!obj.objetivosPorPlaneta || typeof obj.objetivosPorPlaneta !== 'object') return null;
-  const objetivosRaw = obj.objetivosPorPlaneta as Record<string, unknown>;
-  const objetivosPorPlaneta: Record<PlanetId, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
-  for (const id of [1, 2, 3, 4] as PlanetId[]) {
-    const v = objetivosRaw[String(id)];
-    if (!isFiniteNonNegInt(v)) return null;
-    objetivosPorPlaneta[id] = v;
+function validateObjetivosPorPlaneta(raw: unknown): Record<PlanetId, number> | null {
+  if (!isRecord(raw)) return null;
+  const result: Record<PlanetId, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+  for (const id of SECTOR_IDS) {
+    const val = raw[String(id)];
+    if (!isFiniteNonNegInt(val)) return null;
+    result[id] = val;
   }
+  return result;
+}
 
-  if (!obj.bodega || typeof obj.bodega !== 'object') return null;
-  const bodegaRaw = obj.bodega as Record<string, unknown>;
-  if (!isFiniteNonNegInt(bodegaRaw.unidades) || !isFiniteNonNegNumber(bodegaRaw.valorCreditos)) {
-    return null;
+function validateMineralInventory(raw: unknown): MineralInventory | null {
+  const source = raw === undefined ? {} : raw;
+  if (!isRecord(source)) return null;
+  const inventory = {} as MineralInventory;
+  for (const mineral of MINERAL_LIST) {
+    const val = optNonNegInt(source[mineral.id], 0);
+    if (val === null) return null;
+    inventory[mineral.id] = val;
   }
+  return inventory;
+}
 
-  if (!obj.mejoras || typeof obj.mejoras !== 'object') return null;
-  const mejorasRaw = obj.mejoras as Record<string, unknown>;
+function validateMineralProtection(raw: unknown): MineralProtectionMap | null {
+  const source = raw === undefined ? {} : raw;
+  if (!isRecord(source)) return null;
+  const protection = {} as MineralProtectionMap;
+  for (const mineral of MINERAL_LIST) {
+    const defaultProtected = mineral.rarity !== 'common';
+    const val = optBool(source[mineral.id], defaultProtected);
+    if (val === null) return null;
+    protection[mineral.id] = val;
+  }
+  return protection;
+}
 
-  const topes = Object.fromEntries(UPGRADE_DEFINITIONS.map((d) => [d.key, d.tope]));
-  const danoCanon = clampInt(mejorasRaw.danoCanon, 0, topes.danoCanon);
-  const cadencia = clampInt(mejorasRaw.cadencia, 0, topes.cadencia);
-  const cascoEscudo = clampInt(mejorasRaw.cascoEscudo, 0, topes.cascoEscudo);
-  const capacidadBodega = clampInt(mejorasRaw.capacidadBodega, 0, topes.capacidadBodega);
-  const dronApoyo = clampInt(mejorasRaw.dronApoyo, 0, topes.dronApoyo);
+function validateUpgradeLevels(raw: unknown, allowMissing: boolean): MejorasState | null {
+  const source = raw === undefined && allowMissing ? {} : raw;
+  if (!isRecord(source)) return null;
+  const danoCanon = optNonNegInt(source.danoCanon, 0);
+  const cadencia = optNonNegInt(source.cadencia, 0);
+  const cascoEscudo = optNonNegInt(source.cascoEscudo, 0);
+  const dronApoyo = optNonNegInt(source.dronApoyo, 0);
+  const reactorIman = optNonNegInt(source.reactorIman, 0);
   if (
     danoCanon === null ||
     cadencia === null ||
     cascoEscudo === null ||
-    capacidadBodega === null ||
     dronApoyo === null ||
-    typeof mejorasRaw.autoventa !== 'boolean'
+    reactorIman === null
   ) {
     return null;
   }
+  return { danoCanon, cadencia, cascoEscudo, dronApoyo, reactorIman };
+}
 
-  // Optional migrated fields: sobremarcha & flota
-  const sobremarchaRaw = (obj.sobremarcha && typeof obj.sobremarcha === 'object'
-    ? obj.sobremarcha
-    : {}) as Record<string, unknown>;
-  const smDano = optNonNegInt(sobremarchaRaw.danoCanon, 0);
-  const smCadencia = optNonNegInt(sobremarchaRaw.cadencia, 0);
-  const smCasco = optNonNegInt(sobremarchaRaw.cascoEscudo, 0);
-  const smDron = optNonNegInt(sobremarchaRaw.dronApoyo, 0);
-  if (smDano === null || smCadencia === null || smCasco === null || smDron === null) {
-    return null;
+function validateFlota(raw: unknown): FlotaState | null {
+  const source = raw === undefined ? {} : raw;
+  if (!isRecord(source)) return null;
+  const caza = optNonNegInt(source.caza, 0);
+  const corbeta = optNonNegInt(source.corbeta, 0);
+  const fragata = optNonNegInt(source.fragata, 0);
+  if (caza === null || corbeta === null || fragata === null) return null;
+  return { caza, corbeta, fragata };
+}
+
+function validatePrestigeNodes(raw: unknown): Record<PrestigeNodeId, number> | null {
+  const source = raw === undefined ? {} : raw;
+  if (!isRecord(source)) return null;
+  const nodes = {} as Record<PrestigeNodeId, number>;
+  for (const node of PRESTIGE_NODE_LIST) {
+    const val = optNonNegInt(source[node.id], 0);
+    if (val === null || val > node.maxLevel) return null;
+    nodes[node.id] = val;
   }
+  return nodes;
+}
 
-  const flotaRaw = (obj.flota && typeof obj.flota === 'object' ? obj.flota : {}) as Record<string, unknown>;
-  const flCaza = optNonNegInt(flotaRaw.caza, 0);
-  const flCorbeta = optNonNegInt(flotaRaw.corbeta, 0);
-  const flFragata = optNonNegInt(flotaRaw.fragata, 0);
-  if (flCaza === null || flCorbeta === null || flFragata === null) {
-    return null;
-  }
-
-  // Optional migrated fields: tecnologia, talentos, rango, xp, prestigioNivel, anomalia
-  const techRaw = (obj.tecnologia && typeof obj.tecnologia === 'object'
-    ? obj.tecnologia
-    : {}) as Record<string, unknown>;
+function validateTecnologia(raw: unknown): Record<TechNodeKey, boolean> | null {
+  const source = raw === undefined ? {} : raw;
+  if (!isRecord(source)) return null;
   const tecnologia = {} as Record<TechNodeKey, boolean>;
   for (const node of TECH_TREE_NODES) {
-    const val = optBool(techRaw[node.key], false);
+    const val = optBool(source[node.key], false);
     if (val === null) return null;
     tecnologia[node.key] = val;
   }
+  return tecnologia;
+}
 
-  const talentsRaw = (obj.talentos && typeof obj.talentos === 'object'
-    ? obj.talentos
-    : {}) as Record<string, unknown>;
+function validateTalentos(raw: unknown): Record<TalentKey, number> | null {
+  const source = raw === undefined ? {} : raw;
+  if (!isRecord(source)) return null;
   const talentos = {} as Record<TalentKey, number>;
-  for (const t of TALENT_DEFINITIONS) {
-    const val = optNonNegInt(talentsRaw[t.key], 0);
+  for (const talent of TALENT_DEFINITIONS) {
+    const val = optNonNegInt(source[talent.key], 0);
     if (val === null) return null;
-    talentos[t.key] = val;
+    talentos[talent.key] = val;
   }
+  return talentos;
+}
 
-  const rangoRaw = optNonNegInt(obj.rango, 1);
-  if (rangoRaw === null || rangoRaw < 1) return null;
-  const xpRaw = optNonNegInt(obj.xp, 0);
-  if (xpRaw === null) return null;
-  const prestigioNivel = optNonNegInt(obj.prestigioNivel, 0);
-  if (prestigioNivel === null) return null;
-  const anomaliaDesbloqueada = optBool(obj.anomaliaDesbloqueada, false);
-  if (anomaliaDesbloqueada === null) return null;
-  const maxOleadaAnomalia = optNonNegInt(obj.maxOleadaAnomalia, 0);
-  if (maxOleadaAnomalia === null) return null;
+function validateSkillNodes(raw: unknown): Record<SkillNodeId, boolean> | null {
+  const source = raw === undefined ? {} : raw;
+  if (!isRecord(source)) return null;
+  const result = {} as Record<SkillNodeId, boolean>;
+  for (const node of SKILL_TREE_NODES) {
+    const val = optBool(source[node.id], false);
+    if (val === null) return null;
+    result[node.id] = val;
+  }
+  return result;
+}
 
-  const postura: ShipStance =
-    typeof obj.postura === 'string' && VALID_STANCES.includes(obj.postura as ShipStance)
-      ? (obj.postura as ShipStance)
-      : 'equilibrada';
+function validatePinnedSkillNode(raw: unknown): { value: SkillNodeId | null; valid: boolean } {
+  if (raw === undefined || raw === null) return { value: null, valid: true };
+  if (typeof raw !== 'string' || !(raw in SKILL_TREE_NODES_MAP)) {
+    return { value: null, valid: false };
+  }
+  return { value: raw as SkillNodeId, valid: true };
+}
 
-  let contratoActivo: SectorContract | null = null;
-  if (obj.contratoActivo && typeof obj.contratoActivo === 'object') {
-    const c = obj.contratoActivo as Record<string, unknown>;
-    if (
-      isFiniteNonNegInt(c.id) &&
-      typeof c.type === 'string' &&
-      VALID_CONTRACT_TYPES.includes(c.type as ContractType) &&
-      typeof c.titulo === 'string' &&
-      isFiniteNonNegInt(c.progreso) &&
-      isFiniteNonNegInt(c.meta) &&
-      c.meta > 0 &&
-      isFiniteNonNegInt(c.recompensaCreditos) &&
-      isFiniteNonNegInt(c.recompensaNucleos)
-    ) {
-      contratoActivo = {
-        id: c.id,
-        type: c.type as ContractType,
-        titulo: c.titulo,
-        progreso: Math.min(c.progreso, c.meta),
-        meta: c.meta,
-        recompensaCreditos: c.recompensaCreditos,
-        recompensaNucleos: c.recompensaNucleos,
-      };
+function validateSectorMastery(raw: unknown): SectorMasteryMap | null {
+  const source = raw === undefined ? {} : raw;
+  if (!isRecord(source)) return null;
+  const result = {} as SectorMasteryMap;
+  for (const id of SECTOR_IDS) {
+    const entryRaw = source[String(id)];
+    if (entryRaw === undefined) {
+      result[id] = { kills: 0, rank: 1 };
+      continue;
     }
+    if (!isRecord(entryRaw)) return null;
+    const kills = optNonNegInt(entryRaw.kills, 0);
+    const rank = optNonNegInt(entryRaw.rank, 1);
+    if (kills === null || rank === null || rank < 1 || rank > 5) return null;
+    result[id] = { kills, rank };
   }
+  return result;
+}
 
-  if (typeof obj.silencio !== 'boolean') return null;
-  if (!isFiniteNonNegNumber(obj.tiempoJugadoSegundos)) return null;
+function validateFiebreMineral(raw: unknown): FiebreMineralState | null {
+  if (raw === undefined) {
+    return { sectorId: 1, endsAt: FIEBRE_MINERAL_DURATION_SEC * 1000 };
+  }
+  if (!isRecord(raw)) return null;
+  if (!isValidPlanetId(raw.sectorId) || !isFiniteNonNegNumber(raw.endsAt)) return null;
+  return { sectorId: raw.sectorId, endsAt: raw.endsAt };
+}
 
-  if (!obj.estadisticas || typeof obj.estadisticas !== 'object') return null;
-  const statsRaw = obj.estadisticas as Record<string, unknown>;
+function validateFleetFormation(raw: unknown): FleetFormation | null {
+  if (raw === undefined) return 'vanguardia';
+  if (raw === 'vanguardia' || raw === 'escolta' || raw === 'enjambre') return raw;
+  return null;
+}
+
+function validateContract(raw: unknown): SectorContract | null {
+  if (!isRecord(raw)) return null;
   if (
-    !isFiniteNonNegInt(statsRaw.objetivosDestruidos) ||
-    !isFiniteNonNegInt(statsRaw.jefesDerrotados) ||
-    !isFiniteNonNegNumber(statsRaw.creditosTotalesGanados)
+    !isFiniteNonNegInt(raw.id) ||
+    typeof raw.type !== 'string' ||
+    !VALID_CONTRACT_TYPES.includes(raw.type as ContractType) ||
+    typeof raw.titulo !== 'string' ||
+    !isFiniteNonNegInt(raw.progreso) ||
+    !isFiniteNonNegInt(raw.meta) ||
+    raw.meta <= 0 ||
+    !isFiniteNonNegInt(raw.recompensaCreditos) ||
+    !isFiniteNonNegInt(raw.recompensaNucleos)
   ) {
     return null;
   }
-  const asteroidesDestruidos = optNonNegInt(statsRaw.asteroidesDestruidos, 0);
-  const enemigosDestruidos = optNonNegInt(statsRaw.enemigosDestruidos, 0);
-  const elitesDestruidos = optNonNegInt(statsRaw.elitesDestruidos, 0);
-  const nucleosTotalesGanados = optNonNegInt(statsRaw.nucleosTotalesGanados, 0);
-  const pulsosManuales = optNonNegInt(statsRaw.pulsosManuales, 0);
-  const eventosCompletados = optNonNegInt(statsRaw.eventosCompletados, 0);
-  const contratosCompletados = optNonNegInt(statsRaw.contratosCompletados, 0);
-  const proyectilesDeflectados = optNonNegInt(statsRaw.proyectilesDeflectados, 0);
-  const mejorRachaOrbes = optNonNegInt(statsRaw.mejorRachaOrbes, 0);
-  const mejorDps = optNonNegNumber(statsRaw.mejorDps, 0);
+  const contract: SectorContract = {
+    id: raw.id,
+    type: raw.type as ContractType,
+    titulo: raw.titulo,
+    progreso: Math.min(raw.progreso, raw.meta),
+    meta: raw.meta,
+    recompensaCreditos: raw.recompensaCreditos,
+    recompensaNucleos: raw.recompensaNucleos,
+  };
+  if (isValidPlanetId(raw.sectorId)) {
+    contract.sectorId = raw.sectorId;
+  }
+  if (
+    typeof raw.recompensaMineralId === 'string' &&
+    raw.recompensaMineralId in MINERALS &&
+    MINERALS[raw.recompensaMineralId as RareMineralId].rarity === 'rare'
+  ) {
+    contract.recompensaMineralId = raw.recompensaMineralId as RareMineralId;
+  }
+  if (isFiniteNonNegInt(raw.recompensaMineralCantidad)) {
+    contract.recompensaMineralCantidad = raw.recompensaMineralCantidad;
+  }
+  if (isFiniteNonNegNumber(raw.durationSec) && raw.durationSec > 0) {
+    contract.durationSec = raw.durationSec;
+  }
+  if (isFiniteNonNegNumber(raw.remainingSec)) {
+    contract.remainingSec = raw.remainingSec;
+  }
+  return contract;
+}
+
+function validateEstadisticas(raw: unknown): EstadisticasState | null {
+  if (!isRecord(raw)) return null;
+  if (
+    !isFiniteNonNegInt(raw.objetivosDestruidos) ||
+    !isFiniteNonNegInt(raw.jefesDerrotados) ||
+    !isFiniteNonNegNumber(raw.creditosTotalesGanados)
+  ) {
+    return null;
+  }
+
+  const asteroidesDestruidos = optNonNegInt(raw.asteroidesDestruidos, 0);
+  const enemigosDestruidos = optNonNegInt(raw.enemigosDestruidos, 0);
+  const elitesDestruidos = optNonNegInt(raw.elitesDestruidos, 0);
+  const nucleosTotalesGanados = optNonNegInt(raw.nucleosTotalesGanados, 0);
+  const pulsosManuales = optNonNegInt(raw.pulsosManuales, 0);
+  const eventosCompletados = optNonNegInt(raw.eventosCompletados, 0);
+  const contratosCompletados = optNonNegInt(raw.contratosCompletados, 0);
+  const proyectilesDeflectados = optNonNegInt(raw.proyectilesDeflectados, 0);
+  const mejorRachaOrbes = optNonNegInt(raw.mejorRachaOrbes, 0);
+  const mejorDps = optNonNegNumber(raw.mejorDps, 0);
+
   if (
     asteroidesDestruidos === null ||
     enemigosDestruidos === null ||
@@ -227,84 +323,144 @@ export function validateSaveData(raw: unknown): SaveDataV1 | null {
   }
 
   return {
-    version: 1,
-    creditos: Math.floor(obj.creditos),
-    nucleos,
-    planetaActual: obj.planetaActual,
-    planetasDesbloqueados: obj.planetasDesbloqueados,
-    objetivosPorPlaneta,
-    bodega: {
-      unidades: bodegaRaw.unidades,
-      valorCreditos: Math.floor(bodegaRaw.valorCreditos),
-    },
-    mejoras: {
-      danoCanon,
-      cadencia,
-      cascoEscudo,
-      capacidadBodega,
-      dronApoyo,
-      autoventa: mejorasRaw.autoventa,
-    },
-    sobremarcha: {
-      danoCanon: smDano,
-      cadencia: smCadencia,
-      cascoEscudo: smCasco,
-      dronApoyo: smDron,
-    },
-    flota: {
-      caza: flCaza,
-      corbeta: flCorbeta,
-      fragata: flFragata,
-    },
-    tecnologia,
-    talentos,
-    rango: rangoRaw,
-    xp: xpRaw,
-    prestigioNivel,
-    anomaliaDesbloqueada,
-    maxOleadaAnomalia,
-    postura,
-    contratoActivo,
-    silencio: obj.silencio,
-    tiempoJugadoSegundos: obj.tiempoJugadoSegundos,
-    estadisticas: {
-      objetivosDestruidos: statsRaw.objetivosDestruidos,
-      asteroidesDestruidos,
-      enemigosDestruidos,
-      elitesDestruidos,
-      jefesDerrotados: statsRaw.jefesDerrotados,
-      creditosTotalesGanados: Math.floor(statsRaw.creditosTotalesGanados),
-      nucleosTotalesGanados,
-      pulsosManuales,
-      eventosCompletados,
-      contratosCompletados,
-      proyectilesDeflectados,
-      mejorRachaOrbes,
-      mejorDps: Math.round(mejorDps * 10) / 10,
-    },
+    objetivosDestruidos: raw.objetivosDestruidos,
+    asteroidesDestruidos,
+    enemigosDestruidos,
+    elitesDestruidos,
+    jefesDerrotados: raw.jefesDerrotados,
+    creditosTotalesGanados: Math.floor(raw.creditosTotalesGanados),
+    nucleosTotalesGanados,
+    pulsosManuales,
+    eventosCompletados,
+    contratosCompletados,
+    proyectilesDeflectados,
+    mejorRachaOrbes,
+    mejorDps: Math.round(mejorDps * 10) / 10,
   };
 }
 
-export function loadSaveData(): { data: SaveDataV1; hasExistingSave: boolean } {
+export function validateSaveData(raw: unknown): SaveDataV2 | null {
+  if (!isRecord(raw) || raw.version !== 2) return null;
+  if (!isFiniteNonNegNumber(raw.creditos)) return null;
+
+  const nucleos = optNonNegInt(raw.nucleos, 0);
+  const fragmentosSingularidad = optNonNegInt(raw.fragmentosSingularidad, 0);
+  if (nucleos === null || fragmentosSingularidad === null) return null;
+
+  if (!isValidPlanetId(raw.planetaActual) || !isValidPlanetId(raw.planetasDesbloqueados)) {
+    return null;
+  }
+  if (raw.planetaActual > raw.planetasDesbloqueados) return null;
+
+  const objetivosPorPlaneta = validateObjetivosPorPlaneta(raw.objetivosPorPlaneta);
+  const minerales = validateMineralInventory(raw.minerales);
+  const proteccionMinerales = validateMineralProtection(raw.proteccionMinerales);
+  const mejoras = validateUpgradeLevels(raw.mejoras, false);
+  const sobremarcha = validateUpgradeLevels(raw.sobremarcha, true);
+  const flota = validateFlota(raw.flota);
+  const fleetFormation = validateFleetFormation(raw.fleetFormation);
+  const prestigeNodes = validatePrestigeNodes(raw.prestigeNodes);
+  const tecnologia = validateTecnologia(raw.tecnologia);
+  const talentos = validateTalentos(raw.talentos);
+  const skillNodes = validateSkillNodes(raw.skillNodes);
+  const pinnedCheck = validatePinnedSkillNode(raw.pinnedSkillNode);
+  const sectorMastery = validateSectorMastery(raw.sectorMastery);
+  const fiebreMineral = validateFiebreMineral(raw.fiebreMineral);
+  const estadisticas = validateEstadisticas(raw.estadisticas);
+
+  if (
+    !objetivosPorPlaneta ||
+    !minerales ||
+    !proteccionMinerales ||
+    !mejoras ||
+    !sobremarcha ||
+    !flota ||
+    !fleetFormation ||
+    !prestigeNodes ||
+    !tecnologia ||
+    !talentos ||
+    !skillNodes ||
+    !pinnedCheck.valid ||
+    !sectorMastery ||
+    !fiebreMineral ||
+    !estadisticas
+  ) {
+    return null;
+  }
+
+  const rango = optNonNegInt(raw.rango, 1);
+  const xp = optNonNegInt(raw.xp, 0);
+  const prestigioNivel = optNonNegInt(raw.prestigioNivel, 0);
+  const anomaliaDesbloqueada = optBool(raw.anomaliaDesbloqueada, false);
+  const maxOleadaAnomalia = optNonNegInt(raw.maxOleadaAnomalia, 0);
+  if (
+    rango === null ||
+    rango < 1 ||
+    xp === null ||
+    prestigioNivel === null ||
+    anomaliaDesbloqueada === null ||
+    maxOleadaAnomalia === null
+  ) {
+    return null;
+  }
+
+  if (typeof raw.silencio !== 'boolean' || !isFiniteNonNegNumber(raw.tiempoJugadoSegundos)) {
+    return null;
+  }
+
+  return {
+    version: 2,
+    creditos: Math.floor(raw.creditos),
+    nucleos,
+    fragmentosSingularidad,
+    prestigeNodes,
+    planetaActual: raw.planetaActual,
+    planetasDesbloqueados: raw.planetasDesbloqueados,
+    objetivosPorPlaneta,
+    minerales,
+    proteccionMinerales,
+    mejoras,
+    sobremarcha,
+    flota,
+    fleetFormation,
+    tecnologia,
+    talentos,
+    skillNodes,
+    pinnedSkillNode: pinnedCheck.value,
+    sectorMastery,
+    fiebreMineral,
+    rango,
+    xp,
+    prestigioNivel,
+    anomaliaDesbloqueada,
+    maxOleadaAnomalia,
+    contratoActivo: validateContract(raw.contratoActivo),
+    silencio: raw.silencio,
+    tiempoJugadoSegundos: raw.tiempoJugadoSegundos,
+    estadisticas,
+  };
+}
+
+export function loadSaveData(): { data: SaveDataV2; hasExistingSave: boolean } {
   try {
-    const raw = window.localStorage.getItem(SAVE_STORAGE_KEY);
+    const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      return { data: createInitialSaveData(), hasExistingSave: false };
+      return { data: createDefaultSave(), hasExistingSave: false };
     }
-    const parsed = JSON.parse(raw);
+    const parsed: unknown = JSON.parse(raw);
     const validated = validateSaveData(parsed);
     if (!validated) {
-      return { data: createInitialSaveData(), hasExistingSave: false };
+      return { data: createDefaultSave(), hasExistingSave: false };
     }
     return { data: validated, hasExistingSave: true };
   } catch {
-    return { data: createInitialSaveData(), hasExistingSave: false };
+    return { data: createDefaultSave(), hasExistingSave: false };
   }
 }
 
-export function persistSaveData(data: SaveDataV1): void {
+export function persistSaveData(data: SaveDataV2): void {
   try {
-    window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(data));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   } catch {
     // Ignore storage quota errors silently
   }
@@ -312,22 +468,21 @@ export function persistSaveData(data: SaveDataV1): void {
 
 export function clearSaveData(): void {
   try {
-    window.localStorage.removeItem(SAVE_STORAGE_KEY);
+    window.localStorage.removeItem(STORAGE_KEY);
   } catch {
     // Ignore storage errors
   }
 }
 
-export function exportSaveJson(data: SaveDataV1): string {
+export function exportSaveJson(data: SaveDataV2): string {
   return JSON.stringify(data, null, 2);
 }
 
-export function parseAndValidateSaveJson(rawText: string): SaveDataV1 | null {
+export function parseAndValidateSaveJson(rawText: string): SaveDataV2 | null {
   try {
-    const parsed = JSON.parse(rawText);
+    const parsed: unknown = JSON.parse(rawText);
     return validateSaveData(parsed);
   } catch {
     return null;
   }
 }
-

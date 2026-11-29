@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SpaceGameEngine } from '../../src/features/orbita-titan/game/engine';
 import {
   MAX_SIM_DT_SEC,
-  SAVE_STORAGE_KEY,
+  STORAGE_KEY,
   createInitialSaveData,
 } from '../../src/features/orbita-titan/game/types';
 
@@ -78,7 +78,7 @@ describe('Órbita Titán — Motor SpaceGameEngine', () => {
 
     snapshot = engine.getSnapshot();
     expect(snapshot.tiempoJugadoSegundos).toBeCloseTo(10.1, 5);
-    expect(storage.getItem(SAVE_STORAGE_KEY)).not.toBeNull();
+    expect(storage.getItem(STORAGE_KEY)).not.toBeNull();
   });
 
   it('gestiona la compra de mejoras (buyUpgrade), descuenta créditos, actualiza estadísticas y guarda', () => {
@@ -95,7 +95,7 @@ describe('Órbita Titán — Motor SpaceGameEngine', () => {
     expect(snapshot.mejoras.danoCanon).toBe(1);
     expect(snapshot.stats.danoCanon).toBe(15);
     expect(onImmediateSave).toHaveBeenCalledTimes(1);
-    expect(storage.getItem(SAVE_STORAGE_KEY)).not.toBeNull();
+    expect(storage.getItem(STORAGE_KEY)).not.toBeNull();
 
     // Compra de Casco y Escudo aumenta también cascoActual y escudoActual
     const prevCasco = snapshot.cascoActual;
@@ -107,22 +107,28 @@ describe('Órbita Titán — Motor SpaceGameEngine', () => {
     expect(snapshot.cascoActual).toBe(prevCasco + 25);
     expect(snapshot.escudoActual).toBe(prevEscudo + 25);
 
-    // Compra múltiple ×5 falla si no alcanza para todos? No, compra los que pueda o 0 si no alcanza el primero
-    // Con 440 cr y danoCanon en nivel 1 (costes: 50 + 75 + 100 + 125 + 150 = 500), compra 4 niveles (350 cr)
+    // Compra múltiple ×5 compra los niveles asequibles hasta agotar presupuesto o completar 5
+    // Con 440 cr y danoCanon en nivel 1 (costes v2: 30 + 35 + 41 + 48 + 57 = 211), compra 5 niveles
     expect(engine.buyUpgrade('danoCanon', 5)).toBe(true);
     snapshot = engine.getSnapshot();
-    expect(snapshot.mejoras.danoCanon).toBe(5);
-    expect(snapshot.creditos).toBe(90);
+    expect(snapshot.mejoras.danoCanon).toBe(6);
+    expect(snapshot.creditos).toBe(229);
 
-    // Sin créditos suficientes para el siguiente nivel (175 cr) devuelve false
+    // Con 229 cr en nivel 6 (costes: 67 + 80 = 147; nivel 8 cuesta 94), compra 2 niveles -> 82 cr
+    expect(engine.buyUpgrade('danoCanon', 5)).toBe(true);
+    snapshot = engine.getSnapshot();
+    expect(snapshot.mejoras.danoCanon).toBe(8);
+    expect(snapshot.creditos).toBe(82);
+
+    // Sin créditos suficientes para el siguiente nivel (94 cr) devuelve false
     expect(engine.buyUpgrade('danoCanon', 1)).toBe(false);
-    expect(engine.getSnapshot().mejoras.danoCanon).toBe(5);
+    expect(engine.getSnapshot().mejoras.danoCanon).toBe(8);
   });
 
   it('devuelve snapshots desacoplados que reflejan cambios de estado y mutaciones externas no alteran el motor', () => {
     const initial = createInitialSaveData();
     initial.creditos = 2000;
-    initial.bodega = { unidades: 3, valorCreditos: 120 };
+    initial.minerales.hierro = 3; // 3 * 6 cr = 18 cr
 
     const engine = new SpaceGameEngine(initial);
     const snap1 = engine.getSnapshot();
@@ -130,20 +136,22 @@ describe('Órbita Titán — Motor SpaceGameEngine', () => {
     // Mutar el snapshot no debe alterar el estado interno del motor
     snap1.mejoras.danoCanon = 99;
     snap1.objetivosPorPlaneta[1] = 999;
+    snap1.minerales.hierro = 999;
 
     const snap2 = engine.getSnapshot();
     expect(snap2.mejoras.danoCanon).toBe(0);
     expect(snap2.objetivosPorPlaneta[1]).toBe(0);
+    expect(snap2.minerales.hierro).toBe(3);
 
-    engine.sellAllCargo();
-    engine.setStance('asalto');
+    expect(engine.venderMineral('hierro')).toBe(18);
+    expect(engine.toggleMineralProtection('hierro')).toBe(true);
     engine.buyFleetShip('caza', 1);
 
     const snap3 = engine.getSnapshot();
-    expect(snap3.bodega).toEqual({ unidades: 0, valorCreditos: 0 });
-    expect(snap3.postura).toBe('asalto');
+    expect(snap3.minerales.hierro).toBe(0);
+    expect(snap3.proteccionMinerales.hierro).toBe(true);
     expect(snap3.flota.caza).toBe(1);
-    expect(snap3.creditos).toBe(2000 + 120 - 350);
+    expect(snap3.creditos).toBe(2000 + 18 - 350);
     expect(snap3.stats.dpsFlota).toBeGreaterThan(0);
   });
 });

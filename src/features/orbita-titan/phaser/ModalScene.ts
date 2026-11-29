@@ -12,6 +12,13 @@ import { exportSaveJson, parseAndValidateSaveJson } from '../game/storage';
 import { PALETTE, TALENT_DEFINITIONS, type TalentKey } from '../game/types';
 import { hexToInt, setTextCached } from './ArenaRenderer';
 import type { ModalKind } from './InputRouter';
+import {
+  PIXEL_PALETTE,
+  drawPixelButton,
+  drawPixelCornerBrackets,
+  drawPixelPanel,
+  makePixelTextStyle,
+} from './pixelUi';
 import { sceneBridge } from './sceneBridge';
 
 interface ModalButtonRefs {
@@ -82,50 +89,35 @@ export class ModalScene extends Phaser.Scene {
     this.dialogContainer.add(this.dialogBg);
 
     this.eyebrowText = this.add
-      .text(0, 0, '', {
-        fontFamily: '"JetBrains Mono", monospace',
-        fontSize: '10.5px',
-        fontStyle: 'bold',
-        color: PALETTE.shipAndDrone,
-      })
+      .text(0, 0, '', makePixelTextStyle(10, PALETTE.shipAndDrone))
       .setOrigin(0.5, 0);
 
     this.titleText = this.add
-      .text(0, 0, '', {
-        fontFamily: '"Oxanium", sans-serif',
-        fontSize: '20px',
-        fontStyle: 'bold',
-        color: PALETTE.textPrimary,
-        align: 'center',
-      })
+      .text(
+        0,
+        0,
+        '',
+        makePixelTextStyle(18, PALETTE.textPrimary, {
+          variant: 'display',
+          align: 'center',
+          shadowOffset: 2,
+        })
+      )
       .setOrigin(0.5, 0);
 
     this.bodyText = this.add
       .text(0, 0, '', {
-        fontFamily: '"DM Sans", sans-serif',
-        fontSize: '13px',
-        color: PALETTE.textSecondary,
-        align: 'center',
+        ...makePixelTextStyle(12, PALETTE.textSecondary, { bold: false, align: 'center' }),
         lineSpacing: 4,
       })
       .setOrigin(0.5, 0);
 
     this.sectionLabelText = this.add
-      .text(0, 0, '', {
-        fontFamily: '"JetBrains Mono", monospace',
-        fontSize: '10px',
-        fontStyle: 'bold',
-        color: PALETTE.textSecondary,
-      })
+      .text(0, 0, '', makePixelTextStyle(10, PALETTE.textSecondary))
       .setOrigin(0.5, 0);
 
     this.statusText = this.add
-      .text(0, 0, '', {
-        fontFamily: '"JetBrains Mono", monospace',
-        fontSize: '10.5px',
-        color: PALETTE.positive,
-        align: 'center',
-      })
+      .text(0, 0, '', makePixelTextStyle(10, PALETTE.positive, { align: 'center' }))
       .setOrigin(0.5, 0);
 
     this.dialogContainer.add([
@@ -164,12 +156,7 @@ export class ModalScene extends Phaser.Scene {
     for (let i = 0; i < MAX_MODAL_BUTTONS; i++) {
       const bg = this.add.graphics();
       const label = this.add
-        .text(0, 0, '', {
-          fontFamily: '"Oxanium", sans-serif',
-          fontSize: '13px',
-          fontStyle: 'bold',
-          color: PALETTE.textPrimary,
-        })
+        .text(0, 0, '', makePixelTextStyle(11, PALETTE.textPrimary, { variant: 'display' }))
         .setOrigin(0.5);
       const zone = this.add.zone(0, 0, 120, 36).setOrigin(0).setInteractive({
         useHandCursor: true,
@@ -185,8 +172,8 @@ export class ModalScene extends Phaser.Scene {
         w: 120,
         h: 36,
         hovered: false,
-        fill: 0x091628,
-        border: 0x00f0ff,
+        fill: PIXEL_PALETTE.panelBgAlt,
+        border: PIXEL_PALETTE.cyan,
         textColor: PALETTE.textPrimary,
         onClick: null,
       };
@@ -213,27 +200,13 @@ export class ModalScene extends Phaser.Scene {
     for (let i = 0; i < 3; i++) {
       const bg = this.add.graphics();
       const badgeText = this.add
-        .text(0, 0, '', {
-          fontFamily: '"JetBrains Mono", monospace',
-          fontSize: '10px',
-          fontStyle: 'bold',
-          color: PALETTE.shipAndDrone,
-        })
+        .text(0, 0, '', makePixelTextStyle(10, PALETTE.shipAndDrone))
         .setOrigin(0, 0);
       const titleText = this.add
-        .text(0, 0, '', {
-          fontFamily: '"Oxanium", sans-serif',
-          fontSize: '14px',
-          fontStyle: 'bold',
-          color: PALETTE.textPrimary,
-        })
+        .text(0, 0, '', makePixelTextStyle(13, PALETTE.textPrimary, { variant: 'display' }))
         .setOrigin(0, 0);
       const effectText = this.add
-        .text(0, 0, '', {
-          fontFamily: '"DM Sans", sans-serif',
-          fontSize: '12px',
-          color: PALETTE.textSecondary,
-        })
+        .text(0, 0, '', makePixelTextStyle(11, PALETTE.textSecondary, { bold: false }))
         .setOrigin(0, 0);
       const zone = this.add.zone(0, 0, 200, 66).setOrigin(0).setInteractive({
         useHandCursor: true,
@@ -337,9 +310,10 @@ export class ModalScene extends Phaser.Scene {
 
     const modalW = Math.min(470, Math.max(280, viewW - 28));
     const innerW = modalW - 40;
-    const cx = modalW / 2;
+    const cx = Math.round(modalW / 2);
     const compact = viewH < 600;
 
+    this.titleText.setWordWrapWidth(innerW);
     this.bodyText.setWordWrapWidth(innerW);
     this.statusText.setWordWrapWidth(innerW);
 
@@ -374,11 +348,18 @@ export class ModalScene extends Phaser.Scene {
     this.dialogContainer.setPosition(dx, dy);
 
     if (this.dialogBg) {
-      this.dialogBg.clear();
-      this.dialogBg.fillStyle(0x050914, 0.98);
-      this.dialogBg.fillRoundedRect(0, 0, modalW, totalH, 10);
-      this.dialogBg.lineStyle(1.6, borderColor, 0.9);
-      this.dialogBg.strokeRoundedRect(0, 0, modalW, totalH, 10);
+      drawPixelPanel(this.dialogBg, 0, 0, modalW, totalH, {
+        fill: PIXEL_PALETTE.panelBg,
+        fillAlpha: 0.98,
+        bevelTop: borderColor,
+        bevelBottom: PIXEL_PALETTE.bevelDark,
+        accentColor: borderColor,
+        accentSide: 'top',
+        steppedCorners: true,
+        rivets: true,
+        clear: true,
+      });
+      drawPixelCornerBrackets(this.dialogBg, 2, 2, modalW - 4, totalH - 4, borderColor, 8);
     }
   }
 
@@ -402,7 +383,7 @@ export class ModalScene extends Phaser.Scene {
 
     const gap = 8;
     const halfW = Math.floor((innerW - gap) / 2);
-    this.configureButton(0, 20, y, halfW, 38, 'Reanudar [Esc]', 0x00f0ff, 0xf8fafc, '#030508', () => {
+    this.configureButton(0, 20, y, halfW, 38, 'Reanudar [Esc]', PIXEL_PALETTE.cyan, 0xe0f2fe, PIXEL_PALETTE.outerBorderHex, () => {
       sceneBridge.setActiveModal(null);
       sceneBridge.setScreen('PLAYING');
     });
@@ -658,9 +639,9 @@ export class ModalScene extends Phaser.Scene {
       innerW,
       40,
       'Continuar en modo infinito [Esc]',
-      0x00f0ff,
-      0xf8fafc,
-      '#030508',
+      PIXEL_PALETTE.cyan,
+      0xe0f2fe,
+      PIXEL_PALETTE.outerBorderHex,
       () => {
         sceneBridge.setActiveModal(null);
         sceneBridge.setScreen('PLAYING');
@@ -684,38 +665,49 @@ export class ModalScene extends Phaser.Scene {
     const btn = this.buttons[index];
     if (!btn) return;
 
-    btn.x = x;
-    btn.y = y;
-    btn.w = w;
-    btn.h = h;
+    btn.x = Math.round(x);
+    btn.y = Math.round(y);
+    btn.w = Math.round(w);
+    btn.h = Math.round(h);
     btn.fill = fill;
     btn.border = border;
     btn.textColor = textColor;
     btn.onClick = onClick;
 
     btn.bg.setVisible(true);
-    btn.zone.setVisible(true).setPosition(x, y).setSize(w, h);
+    btn.zone.setVisible(true).setPosition(btn.x, btn.y).setSize(btn.w, btn.h);
     setTextCached(btn.label, label, textColor);
-    btn.label.setPosition(x + w / 2, y + h / 2);
+    btn.label.setPosition(Math.round(btn.x + btn.w / 2), Math.round(btn.y + btn.h / 2));
     this.redrawButton(btn);
   }
 
   private redrawButton(btn: ModalButtonRefs): void {
     if (!btn.bg.visible) return;
-    btn.bg.clear();
-    btn.bg.fillStyle(btn.fill, btn.hovered ? 1 : 0.92);
-    btn.bg.fillRoundedRect(btn.x, btn.y, btn.w, btn.h, 6);
-    btn.bg.lineStyle(1.4, btn.border, btn.hovered ? 1 : 0.78);
-    btn.bg.strokeRoundedRect(btn.x, btn.y, btn.w, btn.h, 6);
+    const isBrightFill = btn.fill === PIXEL_PALETTE.cyan || btn.fill === PIXEL_PALETTE.amber;
+    drawPixelButton(btn.bg, btn.x, btn.y, btn.w, btn.h, {
+      fill: btn.fill,
+      bevelTop: isBrightFill ? 0xe0f2fe : btn.hovered ? PIXEL_PALETTE.cyan : btn.border,
+      bevelBottom: isBrightFill ? 0x0369a1 : PIXEL_PALETTE.bevelDark,
+      accentColor: btn.border,
+      enabled: true,
+      hovered: btn.hovered,
+      active: isBrightFill,
+      clear: true,
+    });
   }
 
   private redrawTalentCard(card: TalentCardRefs): void {
     if (!card.bg.visible) return;
-    card.bg.clear();
-    card.bg.fillStyle(card.hovered ? 0x101c34 : 0x070d1b, 0.98);
-    card.bg.fillRoundedRect(card.x, card.y, card.w, card.h, 6);
-    card.bg.lineStyle(card.hovered ? 2 : 1.3, hexToInt(card.accentHex), card.hovered ? 1 : 0.75);
-    card.bg.strokeRoundedRect(card.x, card.y, card.w, card.h, 6);
+    const accentInt = hexToInt(card.accentHex);
+    drawPixelPanel(card.bg, card.x, card.y, card.w, card.h, {
+      fill: card.hovered ? PIXEL_PALETTE.panelBgAlt : PIXEL_PALETTE.panelBgDeep,
+      fillAlpha: 0.98,
+      bevelTop: card.hovered ? accentInt : PIXEL_PALETTE.bevelLightStrong,
+      bevelBottom: PIXEL_PALETTE.bevelDark,
+      accentColor: accentInt,
+      rivets: true,
+      clear: true,
+    });
   }
 
   private selectTalent(key: TalentKey): void {

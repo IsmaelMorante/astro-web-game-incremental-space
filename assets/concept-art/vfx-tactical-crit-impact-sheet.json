@@ -1,0 +1,655 @@
+{
+  "frames": [
+    {
+      "filename": "vfx-tactical-crit-impact 0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 1",
+      "frame": {
+        "x": 216,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 2",
+      "frame": {
+        "x": 432,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 3",
+      "frame": {
+        "x": 648,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 4",
+      "frame": {
+        "x": 864,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 5",
+      "frame": {
+        "x": 0,
+        "y": 136,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 6",
+      "frame": {
+        "x": 216,
+        "y": 136,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 7",
+      "frame": {
+        "x": 432,
+        "y": 136,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 8",
+      "frame": {
+        "x": 648,
+        "y": 136,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 9",
+      "frame": {
+        "x": 864,
+        "y": 136,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 10",
+      "frame": {
+        "x": 0,
+        "y": 272,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 11",
+      "frame": {
+        "x": 216,
+        "y": 272,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 12",
+      "frame": {
+        "x": 432,
+        "y": 272,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 13",
+      "frame": {
+        "x": 648,
+        "y": 272,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 14",
+      "frame": {
+        "x": 864,
+        "y": 272,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 15",
+      "frame": {
+        "x": 0,
+        "y": 408,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 16",
+      "frame": {
+        "x": 216,
+        "y": 408,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 17",
+      "frame": {
+        "x": 432,
+        "y": 408,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 18",
+      "frame": {
+        "x": 648,
+        "y": 408,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 19",
+      "frame": {
+        "x": 864,
+        "y": 408,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 20",
+      "frame": {
+        "x": 0,
+        "y": 544,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 21",
+      "frame": {
+        "x": 216,
+        "y": 544,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 22",
+      "frame": {
+        "x": 432,
+        "y": 544,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 23",
+      "frame": {
+        "x": 648,
+        "y": 544,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 24",
+      "frame": {
+        "x": 864,
+        "y": 544,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 25",
+      "frame": {
+        "x": 0,
+        "y": 680,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 26",
+      "frame": {
+        "x": 216,
+        "y": 680,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-tactical-crit-impact 27",
+      "frame": {
+        "x": 432,
+        "y": 680,
+        "w": 216,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 136
+      },
+      "duration": 33
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/patch-gg/pixelfx",
+    "version": "1",
+    "image": "vfx-tactical-crit-impact.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1080,
+      "h": 816
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "vfx-tactical-crit-impact",
+        "from": 0,
+        "to": 27,
+        "direction": "forward"
+      }
+    ],
+    "pixelfx": {
+      "id": "impacts/crit-hit",
+      "name": "Critical hit",
+      "fps": 30,
+      "loop": false,
+      "frames": 28,
+      "frameSize": [
+        216,
+        136
+      ],
+      "pivot": [
+        84,
+        106
+      ],
+      "columns": 5
+    }
+  }
+}

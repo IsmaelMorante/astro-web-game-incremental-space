@@ -23,6 +23,9 @@ async function boot(): Promise<void> {
     type: Phaser.AUTO,
     parent: 'app',
     backgroundColor: '#030508',
+    pixelArt: true,
+    roundPixels: true,
+    antialias: false,
     scale: {
       mode: Phaser.Scale.RESIZE,
       width: window.innerWidth,

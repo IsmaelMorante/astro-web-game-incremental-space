@@ -1,6 +1,12 @@
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../game/types';
 
-export const LAYOUT_BREAKPOINT_PX = 640;
+export const LAYOUT_BREAKPOINT_PX = 768;
+export const MIN_TOUCH_TARGET_PX = 44;
+export const PRIMARY_ACTION_BUTTON_PX = 56;
+export const LANDSCAPE_DRAWER_RATIO = 0.34;
+export const PORTRAIT_DECK_RATIO = 0.4;
+export const PORTRAIT_DECK_EXPANDED_RATIO = 0.65;
+export const PORTRAIT_THUMB_DECK_HEIGHT_PX = 72;
 
 export type LayoutMode = 'landscape' | 'portrait';
 
@@ -19,13 +25,22 @@ export interface ArenaViewport {
   readonly height: number;
 }
 
+export interface LayoutOptions {
+  readonly drawerOpen?: boolean;
+  readonly portraitDrawerExpanded?: boolean;
+}
+
 export interface GameLayout {
   readonly width: number;
   readonly height: number;
   readonly mode: LayoutMode;
   readonly isTitle: boolean;
+  readonly drawerOpen: boolean;
+  readonly portraitDrawerExpanded: boolean;
   readonly arenaRect: LayoutRect;
   readonly panelRect: LayoutRect | null;
+  readonly combatCapsuleRect: LayoutRect | null;
+  readonly thumbDeckRect: LayoutRect | null;
   readonly arenaViewport: ArenaViewport;
 }
 
@@ -47,10 +62,27 @@ function computeArenaViewport(arenaRect: LayoutRect): ArenaViewport {
   };
 }
 
-export function computeGameLayout(width: number, height: number, isTitle = false): GameLayout {
+function computeCombatCapsuleRect(arenaRect: LayoutRect): LayoutRect {
+  const maxAvailableW = Math.max(160, arenaRect.width - 20);
+  const width = Math.min(324, maxAvailableW);
+  const height = 60;
+  const x = Math.round(arenaRect.x + (arenaRect.width - width) / 2);
+  const y = Math.max(arenaRect.y + 8, arenaRect.y + arenaRect.height - height - 10);
+
+  return { x, y, width, height };
+}
+
+export function computeGameLayout(
+  width: number,
+  height: number,
+  isTitle = false,
+  options: LayoutOptions = {}
+): GameLayout {
   const safeWidth = Math.max(1, width);
   const safeHeight = Math.max(1, height);
   const mode: LayoutMode = safeWidth >= LAYOUT_BREAKPOINT_PX ? 'landscape' : 'portrait';
+  const drawerOpen = options.drawerOpen ?? true;
+  const portraitDrawerExpanded = options.portraitDrawerExpanded ?? false;
 
   if (isTitle) {
     const arenaRect: LayoutRect = { x: 0, y: 0, width: safeWidth, height: safeHeight };
@@ -59,43 +91,65 @@ export function computeGameLayout(width: number, height: number, isTitle = false
       height: safeHeight,
       mode,
       isTitle: true,
+      drawerOpen: false,
+      portraitDrawerExpanded: false,
       arenaRect,
       panelRect: null,
+      combatCapsuleRect: null,
+      thumbDeckRect: null,
       arenaViewport: computeArenaViewport(arenaRect),
     };
   }
 
   if (mode === 'landscape') {
-    const desiredPanelWidth = clamp(300, Math.round(safeWidth * 0.34), 410);
-    const panelWidth = Math.min(desiredPanelWidth, Math.max(0, safeWidth - 280));
+    const desiredPanelWidth = clamp(260, Math.round(safeWidth * LANDSCAPE_DRAWER_RATIO), safeWidth - 280);
+    const panelWidth = drawerOpen ? desiredPanelWidth : 0;
     const arenaWidth = safeWidth - panelWidth;
     const arenaRect: LayoutRect = { x: 0, y: 0, width: arenaWidth, height: safeHeight };
-    const panelRect: LayoutRect = { x: arenaWidth, y: 0, width: panelWidth, height: safeHeight };
+    const panelRect: LayoutRect | null =
+      drawerOpen && panelWidth > 0
+        ? { x: arenaWidth, y: 0, width: panelWidth, height: safeHeight }
+        : null;
 
     return {
       width: safeWidth,
       height: safeHeight,
       mode,
       isTitle: false,
+      drawerOpen: panelRect !== null,
+      portraitDrawerExpanded: false,
       arenaRect,
       panelRect,
+      combatCapsuleRect: computeCombatCapsuleRect(arenaRect),
+      thumbDeckRect: null,
       arenaViewport: computeArenaViewport(arenaRect),
     };
   }
 
-  const desiredArenaHeight = clamp(240, Math.round(safeHeight * 0.44), 420);
-  const arenaHeight = Math.min(desiredArenaHeight, Math.max(0, safeHeight - 200));
-  const panelHeight = Math.max(0, safeHeight - arenaHeight);
+  const deckRatio = portraitDrawerExpanded ? PORTRAIT_DECK_EXPANDED_RATIO : PORTRAIT_DECK_RATIO;
+  const maxPanelHeight = safeHeight >= 300 ? safeHeight - 120 : safeHeight;
+  const panelHeight = clamp(0, Math.round(safeHeight * deckRatio), maxPanelHeight);
+  const arenaHeight = Math.max(0, safeHeight - panelHeight);
   const arenaRect: LayoutRect = { x: 0, y: 0, width: safeWidth, height: arenaHeight };
   const panelRect: LayoutRect = { x: 0, y: arenaHeight, width: safeWidth, height: panelHeight };
+  const thumbDeckRect: LayoutRect = {
+    x: 0,
+    y: arenaHeight,
+    width: safeWidth,
+    height: Math.min(panelHeight, PORTRAIT_THUMB_DECK_HEIGHT_PX),
+  };
 
   return {
     width: safeWidth,
     height: safeHeight,
     mode,
     isTitle: false,
+    drawerOpen: true,
+    portraitDrawerExpanded,
     arenaRect,
     panelRect,
+    combatCapsuleRect: null,
+    thumbDeckRect,
     arenaViewport: computeArenaViewport(arenaRect),
   };
 }

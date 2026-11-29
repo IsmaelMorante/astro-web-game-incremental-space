@@ -1,5 +1,5 @@
 import { SpaceGameEngine } from '../game/engine';
-import type { GameScreen, HudSnapshot, SaveDataV1, TalentKey } from '../game/types';
+import type { GameScreen, HudSnapshot, SaveDataV2, TalentKey } from '../game/types';
 import type { ControlTab, InputContext, ModalKind } from './InputRouter';
 import { computeGameLayout, type GameLayout } from './layout';
 
@@ -54,7 +54,7 @@ export class SceneBridge {
     }
   }
 
-  initEngine(initialSave: SaveDataV1): SpaceGameEngine {
+  initEngine(initialSave: SaveDataV2): SpaceGameEngine {
     this.talentDraft = null;
     this.engine = new SpaceGameEngine(initialSave, {
       onVictory: (snapshot) => {

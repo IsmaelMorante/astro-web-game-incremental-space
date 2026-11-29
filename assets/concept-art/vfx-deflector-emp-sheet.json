@@ -1,0 +1,2173 @@
+{
+  "frames": [
+    {
+      "filename": "vfx-deflector-emp 0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 1",
+      "frame": {
+        "x": 152,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 2",
+      "frame": {
+        "x": 304,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 3",
+      "frame": {
+        "x": 456,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 4",
+      "frame": {
+        "x": 608,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 5",
+      "frame": {
+        "x": 760,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 6",
+      "frame": {
+        "x": 912,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 7",
+      "frame": {
+        "x": 1064,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 8",
+      "frame": {
+        "x": 1216,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 9",
+      "frame": {
+        "x": 0,
+        "y": 116,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 10",
+      "frame": {
+        "x": 152,
+        "y": 116,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 11",
+      "frame": {
+        "x": 304,
+        "y": 116,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 12",
+      "frame": {
+        "x": 456,
+        "y": 116,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 13",
+      "frame": {
+        "x": 608,
+        "y": 116,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 14",
+      "frame": {
+        "x": 760,
+        "y": 116,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 15",
+      "frame": {
+        "x": 912,
+        "y": 116,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 16",
+      "frame": {
+        "x": 1064,
+        "y": 116,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 17",
+      "frame": {
+        "x": 1216,
+        "y": 116,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 18",
+      "frame": {
+        "x": 0,
+        "y": 232,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 19",
+      "frame": {
+        "x": 152,
+        "y": 232,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 20",
+      "frame": {
+        "x": 304,
+        "y": 232,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 21",
+      "frame": {
+        "x": 456,
+        "y": 232,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 22",
+      "frame": {
+        "x": 608,
+        "y": 232,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 23",
+      "frame": {
+        "x": 760,
+        "y": 232,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 24",
+      "frame": {
+        "x": 912,
+        "y": 232,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 25",
+      "frame": {
+        "x": 1064,
+        "y": 232,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 26",
+      "frame": {
+        "x": 1216,
+        "y": 232,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 27",
+      "frame": {
+        "x": 0,
+        "y": 348,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 28",
+      "frame": {
+        "x": 152,
+        "y": 348,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 29",
+      "frame": {
+        "x": 304,
+        "y": 348,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 30",
+      "frame": {
+        "x": 456,
+        "y": 348,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 31",
+      "frame": {
+        "x": 608,
+        "y": 348,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 32",
+      "frame": {
+        "x": 760,
+        "y": 348,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 33",
+      "frame": {
+        "x": 912,
+        "y": 348,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 34",
+      "frame": {
+        "x": 1064,
+        "y": 348,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 35",
+      "frame": {
+        "x": 1216,
+        "y": 348,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 36",
+      "frame": {
+        "x": 0,
+        "y": 464,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 37",
+      "frame": {
+        "x": 152,
+        "y": 464,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 38",
+      "frame": {
+        "x": 304,
+        "y": 464,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 39",
+      "frame": {
+        "x": 456,
+        "y": 464,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 40",
+      "frame": {
+        "x": 608,
+        "y": 464,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 41",
+      "frame": {
+        "x": 760,
+        "y": 464,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 42",
+      "frame": {
+        "x": 912,
+        "y": 464,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 43",
+      "frame": {
+        "x": 1064,
+        "y": 464,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 44",
+      "frame": {
+        "x": 1216,
+        "y": 464,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 45",
+      "frame": {
+        "x": 0,
+        "y": 580,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 46",
+      "frame": {
+        "x": 152,
+        "y": 580,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 47",
+      "frame": {
+        "x": 304,
+        "y": 580,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 48",
+      "frame": {
+        "x": 456,
+        "y": 580,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 49",
+      "frame": {
+        "x": 608,
+        "y": 580,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 50",
+      "frame": {
+        "x": 760,
+        "y": 580,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 51",
+      "frame": {
+        "x": 912,
+        "y": 580,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 52",
+      "frame": {
+        "x": 1064,
+        "y": 580,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 53",
+      "frame": {
+        "x": 1216,
+        "y": 580,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 54",
+      "frame": {
+        "x": 0,
+        "y": 696,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 55",
+      "frame": {
+        "x": 152,
+        "y": 696,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 56",
+      "frame": {
+        "x": 304,
+        "y": 696,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 57",
+      "frame": {
+        "x": 456,
+        "y": 696,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 58",
+      "frame": {
+        "x": 608,
+        "y": 696,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 59",
+      "frame": {
+        "x": 760,
+        "y": 696,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 60",
+      "frame": {
+        "x": 912,
+        "y": 696,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 61",
+      "frame": {
+        "x": 1064,
+        "y": 696,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 62",
+      "frame": {
+        "x": 1216,
+        "y": 696,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 63",
+      "frame": {
+        "x": 0,
+        "y": 812,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 64",
+      "frame": {
+        "x": 152,
+        "y": 812,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 65",
+      "frame": {
+        "x": 304,
+        "y": 812,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 66",
+      "frame": {
+        "x": 456,
+        "y": 812,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 67",
+      "frame": {
+        "x": 608,
+        "y": 812,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 68",
+      "frame": {
+        "x": 760,
+        "y": 812,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 69",
+      "frame": {
+        "x": 912,
+        "y": 812,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 70",
+      "frame": {
+        "x": 1064,
+        "y": 812,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 71",
+      "frame": {
+        "x": 1216,
+        "y": 812,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 72",
+      "frame": {
+        "x": 0,
+        "y": 928,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 73",
+      "frame": {
+        "x": 152,
+        "y": 928,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 74",
+      "frame": {
+        "x": 304,
+        "y": 928,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 75",
+      "frame": {
+        "x": 456,
+        "y": 928,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 76",
+      "frame": {
+        "x": 608,
+        "y": 928,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 77",
+      "frame": {
+        "x": 760,
+        "y": 928,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 78",
+      "frame": {
+        "x": 912,
+        "y": 928,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 79",
+      "frame": {
+        "x": 1064,
+        "y": 928,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 80",
+      "frame": {
+        "x": 1216,
+        "y": 928,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 81",
+      "frame": {
+        "x": 0,
+        "y": 1044,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 82",
+      "frame": {
+        "x": 152,
+        "y": 1044,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 83",
+      "frame": {
+        "x": 304,
+        "y": 1044,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 84",
+      "frame": {
+        "x": 456,
+        "y": 1044,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 85",
+      "frame": {
+        "x": 608,
+        "y": 1044,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 86",
+      "frame": {
+        "x": 760,
+        "y": 1044,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 87",
+      "frame": {
+        "x": 912,
+        "y": 1044,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 88",
+      "frame": {
+        "x": 1064,
+        "y": 1044,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 89",
+      "frame": {
+        "x": 1216,
+        "y": 1044,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 90",
+      "frame": {
+        "x": 0,
+        "y": 1160,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 91",
+      "frame": {
+        "x": 152,
+        "y": 1160,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 92",
+      "frame": {
+        "x": 304,
+        "y": 1160,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 93",
+      "frame": {
+        "x": 456,
+        "y": 1160,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 94",
+      "frame": {
+        "x": 608,
+        "y": 1160,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 95",
+      "frame": {
+        "x": 760,
+        "y": 1160,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    },
+    {
+      "filename": "vfx-deflector-emp 96",
+      "frame": {
+        "x": 912,
+        "y": 1160,
+        "w": 152,
+        "h": 116
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 152,
+        "h": 116
+      },
+      "sourceSize": {
+        "w": 152,
+        "h": 116
+      },
+      "duration": 33
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/patch-gg/pixelfx",
+    "version": "1",
+    "image": "vfx-deflector-emp.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1368,
+      "h": 1276
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "vfx-deflector-emp",
+        "from": 0,
+        "to": 96,
+        "direction": "forward"
+      }
+    ],
+    "pixelfx": {
+      "id": "scifi/emp-blast",
+      "name": "EMP blast",
+      "fps": 30,
+      "loop": false,
+      "frames": 97,
+      "frameSize": [
+        152,
+        116
+      ],
+      "pivot": [
+        76,
+        84
+      ],
+      "columns": 9
+    }
+  }
+}

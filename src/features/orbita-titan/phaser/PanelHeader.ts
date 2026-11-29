@@ -4,12 +4,14 @@ import {
   formatInt,
   formatTimeMMSS,
   getConsumableCost,
+  getMineralSellValue,
+  getUpgradeCost,
+  isAutoRefinadoUnlocked,
 } from '../game/formulas';
 import {
   CONSUMABLE_DEFINITIONS,
+  MINERAL_LIST,
   PALETTE,
-  STANCE_DEFINITIONS,
-  UPGRADE_DEFINITIONS,
   type HudSnapshot,
 } from '../game/types';
 import { hexToInt, setTextCached } from './ArenaRenderer';
@@ -58,12 +60,11 @@ export class PanelHeader {
   private readonly muteBtn: HeaderButton;
   private readonly pauseBtn: HeaderButton;
   private readonly resetBtn: HeaderButton;
-  private readonly stanceBtns: HeaderButton[] = [];
   private readonly deflectorBtn: HeaderButton;
   private readonly aimBtn: HeaderButton;
   private readonly consumableBtns: HeaderButton[] = [];
   private readonly sellBtn: HeaderButton;
-  private readonly autoSellBtn: HeaderButton;
+  private readonly reactorBtn: HeaderButton;
 
   private width = 340;
   private height = 278;
@@ -140,17 +141,6 @@ export class PanelHeader {
       sceneBridge.setActiveModal('RESET_CONFIRM');
     });
 
-    for (const def of STANCE_DEFINITIONS) {
-      this.stanceBtns.push(
-        this.createButton(`stance-${def.key}`, `[${def.atajo}] ${def.nombre.slice(0, 5)}`, () => {
-          const engine = sceneBridge.getEngine();
-          if (!engine) return;
-          engine.setStance(def.key);
-          this.onEngineMutated?.();
-        })
-      );
-    }
-
     this.deflectorBtn = this.createButton('deflector', 'Deflector [Esp]', () => {
       const engine = sceneBridge.getEngine();
       if (!engine) return;
@@ -181,17 +171,21 @@ export class PanelHeader {
       );
     });
 
-    this.sellBtn = this.createButton('sell', 'Vender', () => {
+    this.sellBtn = this.createButton('sell', 'Refinar', () => {
       const engine = sceneBridge.getEngine();
-      if (!engine) return;
-      engine.sellAllCargo();
+      if (!engine || !this.lastSnapshot) return;
+      for (const def of MINERAL_LIST) {
+        if (!this.lastSnapshot.proteccionMinerales[def.id] && this.lastSnapshot.minerales[def.id] > 0) {
+          engine.venderMineral(def.id);
+        }
+      }
       this.onEngineMutated?.();
     });
 
-    this.autoSellBtn = this.createButton('autosell', 'Autoventa', () => {
+    this.reactorBtn = this.createButton('reactor', 'Reactor Imán', () => {
       const engine = sceneBridge.getEngine();
       if (!engine) return;
-      engine.buyUpgrade('autoventa', 1);
+      engine.buyUpgrade('reactorIman', 1);
       this.onEngineMutated?.();
     });
 
@@ -351,12 +345,6 @@ export class PanelHeader {
       y += 28;
     }
 
-    const stanceW = Math.floor((innerW - gap * 2) / 3);
-    this.stanceBtns.forEach((btn, idx) => {
-      this.positionBtn(btn, PAD_X + idx * (stanceW + gap), y, stanceW, 24);
-    });
-    y += 30;
-
     const halfW = Math.floor((innerW - gap) / 2);
     this.positionBtn(this.deflectorBtn, PAD_X, y, halfW, 24);
     this.positionBtn(this.aimBtn, PAD_X + halfW + gap, y, innerW - halfW - gap, 24);
@@ -372,9 +360,9 @@ export class PanelHeader {
     this.cargoValueText.setPosition(PAD_X + innerW, y);
     y += 24;
 
-    const sellW = Math.floor((innerW - gap) * 0.44);
+    const sellW = Math.floor((innerW - gap) * 0.48);
     this.positionBtn(this.sellBtn, PAD_X, y, sellW, 26);
-    this.positionBtn(this.autoSellBtn, PAD_X + sellW + gap, y, innerW - sellW - gap, 26);
+    this.positionBtn(this.reactorBtn, PAD_X + sellW + gap, y, innerW - sellW - gap, 26);
     y += 34;
 
     const prevHeight = this.height;
@@ -467,21 +455,6 @@ export class PanelHeader {
       this.eventTimerText.setVisible(false);
     }
 
-    STANCE_DEFINITIONS.forEach((def, idx) => {
-      const btn = this.stanceBtns[idx];
-      const active = s.postura === def.key;
-      const border = active ? hexToInt(def.color) : 0x1a2742;
-      const fill = active ? 0x0e192d : 0x070c16;
-      this.drawHeaderButton(
-        btn,
-        `[${def.atajo}] ${def.nombre.slice(0, 5)}`,
-        fill,
-        border,
-        active ? def.color : PALETTE.textSecondary,
-        true
-      );
-    });
-
     const deflReady = s.deflectorCooldown <= 0;
     this.drawHeaderButton(
       this.deflectorBtn,
@@ -531,49 +504,57 @@ export class PanelHeader {
     });
 
     const cargoBarY = this.cargoTitleText.y + 16;
-    const cap = Math.max(1, s.stats.capacidadBodega);
-    const cargoPct = Math.max(0, Math.min(1, s.bodega.unidades / cap));
-    const full = s.bodegaLlenaAviso && !s.mejoras.autoventa;
+    const reactorLv = s.mejoras.reactorIman;
+    const autoUnlocked = isAutoRefinadoUnlocked(reactorLv);
+
+    let totalMinerals = 0;
+    let sellableCredits = 0;
+    for (const def of MINERAL_LIST) {
+      const count = s.minerales[def.id] || 0;
+      totalMinerals += count;
+      if (!s.proteccionMinerales[def.id] && count > 0) {
+        sellableCredits += count * getMineralSellValue(def.id, reactorLv, false);
+      }
+    }
 
     setTextCached(
       this.cargoTitleText,
-      s.mejoras.autoventa
-        ? `Bodega ${s.bodega.unidades}/${cap} (Auto)`
-        : `Bodega ${s.bodega.unidades}/${cap}`,
-      full ? PALETTE.warning : PALETTE.textPrimary
+      autoUnlocked
+        ? `Minerales: ${formatInt(totalMinerals)} (Auto-Ref.)`
+        : `Minerales: ${formatInt(totalMinerals)} (Imán Nv.${reactorLv})`,
+      autoUnlocked ? PALETTE.positive : PALETTE.textPrimary
     );
     setTextCached(
       this.cargoValueText,
-      formatCredits(s.bodega.valorCreditos),
-      s.bodega.valorCreditos > 0 ? PALETTE.positive : PALETTE.textSecondary
+      formatCredits(sellableCredits),
+      sellableCredits > 0 ? PALETTE.positive : PALETTE.textSecondary
     );
 
+    const reactorPct = autoUnlocked ? 1 : Math.min(1, reactorLv / 5);
     g.fillStyle(0x101829, 1);
     g.fillRoundedRect(PAD_X, cargoBarY, innerW, 6, 2);
-    g.fillStyle(hexToInt(full ? PALETTE.warning : PALETTE.positive), 1);
-    g.fillRoundedRect(PAD_X, cargoBarY, innerW * cargoPct, 6, 2);
+    g.fillStyle(hexToInt(autoUnlocked ? PALETTE.positive : PALETTE.shipAndDrone), 1);
+    g.fillRoundedRect(PAD_X, cargoBarY, innerW * reactorPct, 6, 2);
 
-    const canSell = s.bodega.unidades > 0 && !s.mejoras.autoventa;
+    const canSell = sellableCredits > 0;
     this.drawHeaderButton(
       this.sellBtn,
-      canSell ? `Vender (+${formatInt(s.bodega.valorCreditos)})` : 'Bodega vacía',
+      canSell ? `Refinar (+${formatInt(sellableCredits)})` : 'Sin comunes',
       canSell ? 0x06261a : 0x070c16,
       canSell ? hexToInt(PALETTE.positive) : 0x1a2742,
       canSell ? PALETTE.positive : PALETTE.textSecondary,
       canSell
     );
 
-    const autoUnlocked = s.mejoras.autoventa;
-    const autoDef = UPGRADE_DEFINITIONS.find((u) => u.key === 'autoventa');
-    const autoCost = autoDef ? autoDef.baseCoste : 500;
-    const canBuyAuto = !autoUnlocked && s.creditos >= autoCost;
+    const reactorCost = getUpgradeCost('reactorIman', reactorLv);
+    const canBuyReactor = s.creditos >= reactorCost;
     this.drawHeaderButton(
-      this.autoSellBtn,
-      autoUnlocked ? 'Autoventa ACTIVA' : `Autoventa (${formatCredits(autoCost)})`,
-      autoUnlocked ? 0x06261a : canBuyAuto ? 0x0a192e : 0x070c16,
-      autoUnlocked ? hexToInt(PALETTE.positive) : canBuyAuto ? 0x00f0ff : 0x1a2742,
-      autoUnlocked ? PALETTE.positive : canBuyAuto ? PALETTE.shipAndDrone : PALETTE.textSecondary,
-      canBuyAuto
+      this.reactorBtn,
+      `Imán Nv.${reactorLv} (${formatCredits(reactorCost)})`,
+      canBuyReactor ? 0x0a192e : 0x070c16,
+      canBuyReactor ? hexToInt(PALETTE.shipAndDrone) : 0x1a2742,
+      canBuyReactor ? PALETTE.shipAndDrone : PALETTE.textSecondary,
+      canBuyReactor
     );
   }
 
