@@ -12,6 +12,8 @@ const ALL_SHORTCUT_CODES = [
   'Digit2',
   'Digit3',
   'Digit4',
+  'Digit5',
+  'Digit6',
   'KeyQ',
   'KeyW',
   'KeyE',
@@ -59,7 +61,7 @@ describe('Órbita Titán — InputRouter y precedencia de atajos (R3, R9)', () =
     }
   });
 
-  it('R9: TALENT_DRAFT captura 1/2/3 y bloquea Escape, posturas, pestañas y resto de atajos', () => {
+  it('R9: TALENT_DRAFT captura 1/2/3 y bloquea Escape, pestañas y resto de atajos', () => {
     const draftContexts: readonly InputContext[] = [
       { screen: 'TALENT_DRAFT', activeModal: null },
       { screen: 'PLAYING', activeModal: null, talentDraftOpen: true },
@@ -116,7 +118,7 @@ describe('Órbita Titán — InputRouter y precedencia de atajos (R3, R9)', () =
     }
   });
 
-  it('R9: PLAYING enruta Escape, Alt+1..4, 1/2/3, Space, Q/W/E, Tab y M', () => {
+  it('R9: PLAYING enruta Escape, Alt+1..6, Space, Q/W/E, Tab y M', () => {
     const playingCtx: InputContext = { screen: 'PLAYING', activeModal: null };
 
     expect(routeKeyInput({ code: 'Escape' }, playingCtx)).toEqual({ type: 'OPEN_PAUSE' });
@@ -127,21 +129,30 @@ describe('Órbita Titán — InputRouter y precedencia de atajos (R3, R9)', () =
     });
     expect(routeKeyInput({ code: 'Digit2', altKey: true }, playingCtx)).toEqual({
       type: 'SWITCH_TAB',
-      tab: 'tech',
+      tab: 'skills',
     });
     expect(routeKeyInput({ code: 'Digit3', altKey: true }, playingCtx)).toEqual({
       type: 'SWITCH_TAB',
-      tab: 'fleet',
+      tab: 'cargo',
     });
     expect(routeKeyInput({ code: 'Digit4', altKey: true }, playingCtx)).toEqual({
       type: 'SWITCH_TAB',
+      tab: 'sectors',
+    });
+    expect(routeKeyInput({ code: 'Digit5', altKey: true }, playingCtx)).toEqual({
+      type: 'SWITCH_TAB',
+      tab: 'fleet',
+    });
+    expect(routeKeyInput({ code: 'Digit6', altKey: true }, playingCtx)).toEqual({
+      type: 'SWITCH_TAB',
       tab: 'stats',
     });
+    expect(routeKeyInput({ code: 'Digit7', altKey: true }, playingCtx)).toBeNull();
     expect(routeKeyInput({ code: 'Space', altKey: true }, playingCtx)).toBeNull();
 
-    expect(routeKeyInput({ code: 'Digit1' }, playingCtx)).toEqual({ type: 'SET_STANCE', index: 0 });
-    expect(routeKeyInput({ code: 'Digit2' }, playingCtx)).toEqual({ type: 'SET_STANCE', index: 1 });
-    expect(routeKeyInput({ code: 'Digit3' }, playingCtx)).toEqual({ type: 'SET_STANCE', index: 2 });
+    expect(routeKeyInput({ code: 'Digit1' }, playingCtx)).toBeNull();
+    expect(routeKeyInput({ code: 'Digit2' }, playingCtx)).toBeNull();
+    expect(routeKeyInput({ code: 'Digit3' }, playingCtx)).toBeNull();
 
     expect(routeKeyInput({ code: 'Space' }, playingCtx)).toEqual({ type: 'TRIGGER_DEFLECTOR' });
     expect(routeKeyInput({ code: 'KeyQ' }, playingCtx)).toEqual({
@@ -160,6 +171,8 @@ describe('Órbita Titán — InputRouter y precedencia de atajos (R3, R9)', () =
     expect(routeKeyInput({ code: 'KeyM' }, playingCtx)).toEqual({ type: 'TOGGLE_MUTE' });
 
     expect(routeKeyInput({ code: 'Digit4' }, playingCtx)).toBeNull();
+    expect(routeKeyInput({ code: 'Digit5' }, playingCtx)).toBeNull();
+    expect(routeKeyInput({ code: 'Digit6' }, playingCtx)).toBeNull();
     expect(routeKeyInput({ code: 'Enter' }, playingCtx)).toBeNull();
     expect(routeKeyInput({ code: 'KeyA' }, playingCtx)).toBeNull();
   });

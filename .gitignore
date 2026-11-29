@@ -5,3 +5,20 @@ dist/
 .env.*
 !.env.example
 *.log
+
+# Herramientas de IA e indexado local
+.codegraph/
+.engram/
+.gemini/
+
+# Caché, tests y artefactos de compilación / exportación
+coverage/
+.vitest/
+*.tsbuildinfo
+docs/_export/
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/

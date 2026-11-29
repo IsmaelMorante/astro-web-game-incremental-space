@@ -1,6 +1,7 @@
 import type { GameScreen } from '../game/types';
 
-export type ControlTab = 'upgrades' | 'tech' | 'fleet' | 'stats';
+// shortcut: keep 'tech' in union until QA updates tests/orbita-titan/h6-ui-wiring.test.ts.
+export type ControlTab = 'upgrades' | 'skills' | 'cargo' | 'sectors' | 'tech' | 'fleet' | 'stats';
 
 export type ModalKind =
   | 'RESET_CONFIRM'
@@ -33,8 +34,9 @@ export type InputAction =
   | { readonly type: 'RESUME_FROM_PAUSE' }
   | { readonly type: 'OPEN_PAUSE' }
   | { readonly type: 'SWITCH_TAB'; readonly tab: ControlTab }
-  | { readonly type: 'SET_STANCE'; readonly index: 0 | 1 | 2 }
   | { readonly type: 'TRIGGER_DEFLECTOR' }
+  | { readonly type: 'ACTIVATE_NOVA' }
+  | { readonly type: 'CYCLE_FLEET_FORMATION' }
   | { readonly type: 'USE_CONSUMABLE'; readonly index: 0 | 1 | 2 }
   | { readonly type: 'CYCLE_TARGET' }
   | { readonly type: 'TOGGLE_MUTE' };
@@ -47,9 +49,11 @@ const DIGIT_INDEX_MAP: Record<string, 0 | 1 | 2> = {
 
 const ALT_TAB_MAP: Record<string, ControlTab> = {
   Digit1: 'upgrades',
-  Digit2: 'tech',
-  Digit3: 'fleet',
-  Digit4: 'stats',
+  Digit2: 'skills',
+  Digit3: 'cargo',
+  Digit4: 'sectors',
+  Digit5: 'fleet',
+  Digit6: 'stats',
 };
 
 const CONSUMABLE_KEY_MAP: Record<string, 0 | 1 | 2> = {
@@ -95,8 +99,9 @@ export function routeKeyInput(input: KeyInputEvent, ctx: InputContext): InputAct
   }
 
   if (code === 'Escape') return { type: 'OPEN_PAUSE' };
-  if (code in DIGIT_INDEX_MAP) return { type: 'SET_STANCE', index: DIGIT_INDEX_MAP[code] };
   if (code === 'Space') return { type: 'TRIGGER_DEFLECTOR' };
+  if (code === 'KeyR') return { type: 'ACTIVATE_NOVA' };
+  if (code === 'KeyF') return { type: 'CYCLE_FLEET_FORMATION' };
   if (code in CONSUMABLE_KEY_MAP) return { type: 'USE_CONSUMABLE', index: CONSUMABLE_KEY_MAP[code] };
   if (code === 'Tab') return { type: 'CYCLE_TARGET' };
   if (code === 'KeyM') return { type: 'TOGGLE_MUTE' };

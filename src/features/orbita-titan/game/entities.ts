@@ -7,14 +7,18 @@ import {
   SHIP_X,
   SHIP_Y,
   type AmbientMote,
+  type BossWeakpoint,
   type CombatTarget,
+  type CommonMineralId,
   type ContractType,
   type EliteTrait,
   type FleetShipKey,
+  type MineralId,
   type PlanetId,
   type Projectile,
   type SectorContract,
   type Star,
+  type TargetKind,
 } from './types';
 
 export interface WarpNode {
@@ -158,6 +162,42 @@ function getAnomalyScale(
   };
 }
 
+const COMMON_MINERAL_POOL: readonly CommonMineralId[] = [
+  'hierro',
+  'silicio',
+  'titanio',
+  'cristal',
+];
+
+export function pickSectorMineralDrop(
+  planetId: PlanetId,
+  targetKind: TargetKind,
+  eliteTrait?: EliteTrait,
+  rareEpicMult = 1
+): MineralId {
+  const sector = PLANETS[planetId];
+  const roll = Math.random();
+
+  if (targetKind === 'jefe') {
+    const epicBossChance = Math.min(0.85, 0.55 * rareEpicMult);
+    return roll < epicBossChance ? sector.epicMineral : sector.rareMineral;
+  }
+
+  const baseEpic = eliteTrait ? 0.15 : targetKind === 'enemigo' ? 0.03 : 0.01;
+  const baseRare = eliteTrait ? 0.5 : targetKind === 'enemigo' ? 0.22 : 0.1;
+  const epicChance = Math.min(0.6, baseEpic * rareEpicMult);
+  const rareChance = Math.min(0.95 - epicChance, baseRare * rareEpicMult);
+
+  if (roll < epicChance) return sector.epicMineral;
+  if (roll < epicChance + rareChance) return sector.rareMineral;
+
+  const commonIndex = Math.min(
+    COMMON_MINERAL_POOL.length - 1,
+    Math.floor(Math.random() * COMMON_MINERAL_POOL.length)
+  );
+  return COMMON_MINERAL_POOL[commonIndex];
+}
+
 export function createNormalTarget(params: {
   id: number;
   spawnOrder: number;
@@ -181,13 +221,15 @@ export function createNormalTarget(params: {
     forceKind,
   } = params;
 
-  const planet = PLANETS[anomaliaActiva ? 4 : planetId];
+  const planet = PLANETS[anomaliaActiva ? 6 : planetId];
   const isEnemy =
     forceKind !== undefined
       ? forceKind === 'enemigo'
       : anomaliaActiva
         ? spawnCycleIndex % 2 === 1
-        : spawnCycleIndex % 3 === 2;
+        : planetId === 1
+          ? spawnCycleIndex % 5 === 4
+          : spawnCycleIndex % 3 === 2;
 
   const angle = Math.random() * Math.PI * 2;
   const desiredOrbit = isEnemy ? 175 + Math.random() * 70 : 125 + Math.random() * 110;
@@ -312,7 +354,7 @@ export function createBonusEventAsteroid(params: {
   coreDropCount: number;
 }): CombatTarget {
   const { id, spawnOrder, planetId, anomaliaActiva, oleadaAnomalia, name, rewardMult, coreDropCount } = params;
-  const planet = PLANETS[anomaliaActiva ? 4 : planetId];
+  const planet = PLANETS[anomaliaActiva ? 6 : planetId];
   const anomScale = getAnomalyScale(anomaliaActiva, oleadaAnomalia);
   const angle = Math.random() * Math.PI * 2;
   const desiredOrbit = 140 + Math.random() * 80;
@@ -350,6 +392,103 @@ export function createBonusEventAsteroid(params: {
   };
 }
 
+export function createConvoyTarget(params: {
+  id: number;
+  spawnOrder: number;
+  planetId: PlanetId;
+  fromLeft?: boolean;
+}): CombatTarget {
+  const { id, spawnOrder, planetId, fromLeft = Math.random() < 0.5 } = params;
+  const planet = PLANETS[planetId];
+  const startX = fromLeft ? 48 : LOGICAL_WIDTH - 48;
+  const laneOffset = (Math.random() < 0.5 ? -1 : 1) * (105 + Math.random() * 45);
+  const startY = Math.max(84, Math.min(LOGICAL_HEIGHT - 64, SHIP_Y + laneOffset));
+  const speed = 52;
+  const vx = fromLeft ? speed : -speed;
+  const maxHp = Math.round(planet.enemigoPv * 3.2);
+
+  return {
+    id,
+    spawnOrder,
+    kind: 'asteroide',
+    tacticalRole: 'convoy',
+    name: 'Convoy Dorado',
+    x: startX,
+    y: startY,
+    vx,
+    vy: 0,
+    orbitAngle: 0,
+    orbitSpeed: 0,
+    orbitRadius: Math.hypot(startX - SHIP_X, startY - SHIP_Y),
+    desiredOrbitRadius: Math.hypot(startX - SHIP_X, startY - SHIP_Y),
+    radius: 28,
+    hp: maxHp,
+    maxHp,
+    damage: 0,
+    fireInterval: 0,
+    fireCooldown: 0,
+    empStunTimer: 0,
+    reward: Math.round(planet.enemigoRecompensa * 8),
+    coreDropCount: 0,
+    xpValue: 35 + planet.id * 12,
+    rotation: fromLeft ? 0 : Math.PI,
+    rotSpeed: 0,
+    hitFlash: 0,
+    telegraph: 0,
+    vertices: makeAsteroidVertices(),
+  };
+}
+
+export function createOverloadNodeTargets(params: {
+  nextId: () => number;
+  nextSpawnOrder: () => number;
+  planetId: PlanetId;
+  count?: number;
+}): CombatTarget[] {
+  const { nextId, nextSpawnOrder, planetId, count = 3 } = params;
+  const planet = PLANETS[planetId];
+  const nodeCount = Math.max(2, Math.min(3, count));
+  const maxHp = Math.round(planet.asteroidePv * 1.4);
+  const baseAngle = Math.random() * Math.PI * 2;
+  const nodes: CombatTarget[] = [];
+
+  for (let i = 0; i < nodeCount; i++) {
+    const angle = baseAngle + (i / nodeCount) * Math.PI * 2;
+    const orbitRadius = 165;
+    nodes.push({
+      id: nextId(),
+      spawnOrder: nextSpawnOrder(),
+      kind: 'asteroide',
+      tacticalRole: 'sobrecarga_node',
+      name: 'Nodo de Sobrecarga',
+      x: SHIP_X + Math.cos(angle) * orbitRadius * 1.2,
+      y: SHIP_Y + Math.sin(angle) * orbitRadius * 0.85,
+      vx: 0,
+      vy: 0,
+      orbitAngle: angle,
+      orbitSpeed: 0.22,
+      orbitRadius,
+      desiredOrbitRadius: orbitRadius,
+      radius: 21,
+      hp: maxHp,
+      maxHp,
+      damage: 0,
+      fireInterval: 0,
+      fireCooldown: 0,
+      empStunTimer: 0,
+      reward: Math.round(planet.asteroideRecompensa * 2.2),
+      coreDropCount: 0,
+      xpValue: 18 + planet.id * 5,
+      rotation: 0,
+      rotSpeed: 1.8,
+      hitFlash: 0,
+      telegraph: 0,
+      vertices: makeAsteroidVertices(),
+    });
+  }
+  return nodes;
+}
+
 export function createBossTarget(params: {
   id: number;
   spawnOrder: number;
@@ -358,7 +497,7 @@ export function createBossTarget(params: {
   oleadaAnomalia: number;
 }): CombatTarget {
   const { id, spawnOrder, planetId, isAnomalyBoss, oleadaAnomalia } = params;
-  const effectivePlanetId: PlanetId = isAnomalyBoss ? 4 : planetId;
+  const effectivePlanetId: PlanetId = isAnomalyBoss ? 6 : planetId;
   const planet = PLANETS[effectivePlanetId];
   const anomScale = getAnomalyScale(isAnomalyBoss, oleadaAnomalia);
 
@@ -366,6 +505,19 @@ export function createBossTarget(params: {
   const bossDmg = Math.round(planet.jefeDano * (isAnomalyBoss ? anomScale.dmgMult : 1));
   const bossReward = Math.round(planet.jefeRecompensa * (isAnomalyBoss ? anomScale.lootMult : 1));
   const bossName = isAnomalyBoss ? `Titán Anómalo · O${oleadaAnomalia}` : planet.jefeNombre;
+  const wpCount = effectivePlanetId <= 3 ? 2 : 3;
+  const wpHp = Math.max(1, Math.round(bossHp * 0.25));
+  const bossWeakpoints: BossWeakpoint[] = [];
+  for (let i = 0; i < wpCount; i++) {
+    bossWeakpoints.push({
+      id: i + 1,
+      offsetAngle: (i / wpCount) * Math.PI * 2,
+      offsetDist: 28,
+      hp: wpHp,
+      maxHp: wpHp,
+      destroyed: false,
+    });
+  }
 
   return {
     id,
@@ -374,6 +526,11 @@ export function createBossTarget(params: {
     bossPlanetId: effectivePlanetId,
     bossAttackCount: 0,
     bossSummonedEscorts: false,
+    bossPhase: 1,
+    bossStunRemaining: 0,
+    bossSweepTelegraphRemaining: 0,
+    bossSweepCooldown: 4.5,
+    bossWeakpoints,
     name: bossName,
     x: SHIP_X + 460,
     y: SHIP_Y - 120,
@@ -479,8 +636,43 @@ export function spawnBossAttackProjectiles(
         pushShot(aimAngle + d, 1.08, 0.72, 5.6, boss.x, boss.y, Math.abs(d) > 0.2 ? PALETTE.stellarCore : PALETTE.boss);
       }
     }
+  } else if (bossId === 5) {
+    // Devorador Abisal: espiral gravitacional + lanzas convergentes
+    const spokeCount = isPhase2 ? 6 : 4;
+    const baseRot = count * 0.42;
+    for (let k = 0; k < spokeCount; k++) {
+      pushShot(
+        aimAngle + baseRot + (k * Math.PI * 2) / spokeCount,
+        0.92,
+        0.65,
+        5.8,
+        boss.x,
+        boss.y,
+        PALETTE.stellarCore
+      );
+    }
+    pushShot(aimAngle, 1.18, 0.9, 6.8, boss.x, boss.y, PALETTE.boss);
+  } else if (bossId === 6) {
+    // Cronos Singular: ráfaga temporal simétrica + pulso radial
+    const fan = isPhase2 ? [-0.4, -0.2, 0, 0.2, 0.4] : [-0.24, 0, 0.24];
+    for (const delta of fan) {
+      pushShot(
+        aimAngle + delta,
+        delta === 0 ? 1.24 : 1.05,
+        delta === 0 ? 0.92 : 0.62,
+        delta === 0 ? 6.8 : 5.4,
+        boss.x,
+        boss.y,
+        delta === 0 ? PALETTE.positive : PALETTE.warning
+      );
+    }
+    if (count % 2 === 0) {
+      for (let k = 0; k < 8; k++) {
+        pushShot(aimAngle + (k * Math.PI) / 4, 0.86, 0.5, 4.8, boss.x, boss.y, PALETTE.stellarCore);
+      }
+    }
   } else {
-    // Guardián Solar / Titán Anómalo: abanico solar de 5 haces (+ anillo radial cada 2 salvas en Fase 2)
+    // Guardián Solar: abanico solar de 5 haces (+ anillo radial cada 2 salvas en Fase 2)
     const angles = isPhase2 ? [-0.36, -0.18, 0, 0.18, 0.36] : [-0.26, -0.13, 0, 0.13, 0.26];
     for (const delta of angles) {
       pushShot(
@@ -503,7 +695,12 @@ export function spawnBossAttackProjectiles(
   return projectiles;
 }
 
-const CONTRACT_POOL: { type: ContractType; titulo: (meta: number) => string; baseMeta: number }[] = [
+const CONTRACT_POOL: { type: ContractType; titulo: (meta: number, sectorName: string) => string; baseMeta: number }[] = [
+  {
+    type: 'minerales',
+    titulo: (m, sectorName) => `Recolecta ${m} minerales en ${sectorName}`,
+    baseMeta: 8,
+  },
   {
     type: 'asteroides',
     titulo: (m) => `Extrae ${m} asteroides minerales`,
@@ -536,6 +733,8 @@ export function createSectorContract(
   unlockedPlanet: PlanetId
 ): SectorContract {
   const template = CONTRACT_POOL[(contractId - 1) % CONTRACT_POOL.length];
+  const sectorId = (((contractId - 1) % unlockedPlanet) + 1) as PlanetId;
+  const sector = PLANETS[sectorId];
   const scaleMeta =
     template.type === 'elites'
       ? unlockedPlanet >= 3
@@ -545,16 +744,22 @@ export function createSectorContract(
         ? Math.min(10, template.baseMeta + (unlockedPlanet - 1))
         : template.baseMeta + (unlockedPlanet - 1) * 2;
 
-  const creditBase = [75, 190, 440, 920][unlockedPlanet - 1] ?? 75;
+  const creditBase = [75, 190, 440, 920, 2100, 4800][unlockedPlanet - 1] ?? 75;
   const bonusMult = template.type === 'elites' ? 1.55 : 1.0;
+  const durationSec = 90 + ((contractId * 15) % 31);
 
   return {
     id: contractId,
     type: template.type,
-    titulo: template.titulo(scaleMeta),
+    titulo: template.titulo(scaleMeta, sector.nombre),
     progreso: 0,
     meta: scaleMeta,
     recompensaCreditos: Math.round(creditBase * bonusMult),
     recompensaNucleos: template.type === 'elites' || contractId % 3 === 0 ? 1 : 0,
+    sectorId,
+    recompensaMineralId: sector.rareMineral,
+    recompensaMineralCantidad: 1 + Math.floor((sectorId - 1) / 2),
+    durationSec,
+    remainingSec: durationSec,
   };
 }

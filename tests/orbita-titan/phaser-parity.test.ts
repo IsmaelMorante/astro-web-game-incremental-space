@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SpaceGameEngine } from '../../src/features/orbita-titan/game/engine';
 import {
   getPrestigeCoreReward,
+  getSingularityFragmentsEarned,
   getXpForNextRank,
 } from '../../src/features/orbita-titan/game/formulas';
 import {
@@ -56,25 +57,30 @@ describe('Órbita Titán — Paridad funcional 1:1 del port Phaser (R8, R9, R11)
     vi.unstubAllGlobals();
   });
 
-  it('R8: Salto Hiperespacial bloqueado sin Anomalía, incrementa prestigioNivel, reinicia mejoras/planeta y conserva Anomalía Infinita', () => {
+  it('R8: Salto Hiperespacial bloqueado hasta desbloquear Sector 5, incrementa prestigioNivel/FS, reinicia mejoras/planeta y conserva progreso meta', () => {
     const lockedInitial = createInitialSaveData();
-    lockedInitial.anomaliaDesbloqueada = false;
+    lockedInitial.planetasDesbloqueados = 4;
     const lockedEngine = new SpaceGameEngine(lockedInitial);
-    expect(lockedEngine.performPrestige()).toBe(false);
+    expect(lockedEngine.saltoHiperespacial()).toBe(false);
     expect(lockedEngine.getSnapshot().prestigioNivel).toBe(0);
 
     const initial = createInitialSaveData();
     initial.anomaliaDesbloqueada = true;
     initial.maxOleadaAnomalia = 4;
-    initial.planetaActual = 4;
-    initial.planetasDesbloqueados = 4;
+    initial.planetaActual = 5;
+    initial.planetasDesbloqueados = 5;
+    initial.objetivosPorPlaneta[4] = 35;
+    initial.objetivosPorPlaneta[5] = 25;
     initial.creditos = 12500;
     initial.nucleos = 5;
     initial.rango = 6;
     initial.xp = 90;
     initial.mejoras.danoCanon = 12;
     initial.mejoras.cadencia = 8;
-    initial.mejoras.autoventa = true;
+    initial.mejoras.reactorIman = 6;
+    initial.minerales.hierro = 14;
+    initial.proteccionMinerales.hierro = true;
+    initial.prestigeNodes.ecoFlota = 1;
     initial.flota.caza = 3;
     initial.talentos.calibrePesado = 2;
     initial.tecnologia.imanCuantico = true;
@@ -84,15 +90,21 @@ describe('Órbita Titán — Paridad funcional 1:1 del port Phaser (R8, R9, R11)
     initial.estadisticas.nucleosTotalesGanados = 10;
 
     const engine = new SpaceGameEngine(initial);
-    const expectedReward = getPrestigeCoreReward(0, 4);
+    const expectedCoreReward = getPrestigeCoreReward(0, 4);
+    const expectedFsReward = getSingularityFragmentsEarned(
+      initial.planetasDesbloqueados,
+      initial.objetivosPorPlaneta,
+      initial.estadisticas.creditosTotalesGanados
+    );
 
-    expect(engine.performPrestige()).toBe(true);
+    expect(engine.saltoHiperespacial()).toBe(true);
     const after = engine.getSnapshot();
 
-    // Incrementa prestigio y suma núcleos de recompensa
+    // Incrementa prestigio, FS y suma núcleos de recompensa
     expect(after.prestigioNivel).toBe(1);
-    expect(after.nucleos).toBe(5 + expectedReward);
-    expect(after.estadisticas.nucleosTotalesGanados).toBe(10 + expectedReward);
+    expect(after.fragmentosSingularidad).toBe(expectedFsReward);
+    expect(after.nucleos).toBe(5 + expectedCoreReward);
+    expect(after.estadisticas.nucleosTotalesGanados).toBe(10 + expectedCoreReward);
 
     // Reinicia progresión de run según diseño
     expect(after.planetaActual).toBe(1);
@@ -101,11 +113,13 @@ describe('Órbita Titán — Paridad funcional 1:1 del port Phaser (R8, R9, R11)
     expect(after.rango).toBe(1);
     expect(after.xp).toBe(0);
     expect(after.mejoras).toEqual(createInitialSaveData().mejoras);
+    expect(after.minerales).toEqual(createInitialSaveData().minerales);
     expect(after.flota).toEqual(createInitialSaveData().flota);
     expect(after.talentos).toEqual(createInitialSaveData().talentos);
-    expect(after.bodega).toEqual({ unidades: 0, valorCreditos: 0 });
 
-    // Conserva acceso a Anomalía Infinita, tecnología, silencio, récord y estadísticas
+    // Conserva nodos de prestigio, protección de minerales, Anomalía Infinita, tecnología, silencio y estadísticas
+    expect(after.prestigeNodes.ecoFlota).toBe(1);
+    expect(after.proteccionMinerales.hierro).toBe(true);
     expect(after.anomaliaDesbloqueada).toBe(true);
     expect(after.maxOleadaAnomalia).toBe(4);
     expect(after.tecnologia.imanCuantico).toBe(true);
@@ -118,15 +132,18 @@ describe('Órbita Titán — Paridad funcional 1:1 del port Phaser (R8, R9, R11)
     expect(engine.getSnapshot().anomaliaActiva).toBe(true);
   });
 
-  it('R11: respaldo JSON realiza round-trip íntegro de SaveDataV1 y rechaza JSON malformado, versión desconocida o tipos inválidos', () => {
+  it('R11: respaldo JSON realiza round-trip íntegro de SaveDataV2 y rechaza JSON malformado, versión desconocida o tipos inválidos', () => {
     const initial = createInitialSaveData();
     initial.creditos = 8450;
     initial.nucleos = 11;
+    initial.fragmentosSingularidad = 7;
+    initial.prestigeNodes.ecoFlota = 2;
     initial.planetaActual = 3;
     initial.planetasDesbloqueados = 4;
-    initial.objetivosPorPlaneta = { 1: 25, 2: 35, 3: 18, 4: 0 };
+    initial.objetivosPorPlaneta = { 1: 25, 2: 35, 3: 18, 4: 0, 5: 0, 6: 0 };
     initial.mejoras.danoCanon = 9;
-    initial.mejoras.autoventa = true;
+    initial.mejoras.reactorIman = 6;
+    initial.minerales.ferroNucleo = 3;
     initial.flota = { caza: 2, corbeta: 1, fragata: 1 };
     initial.tecnologia.imanCuantico = true;
     initial.tecnologia.rebotes = true;
@@ -135,7 +152,6 @@ describe('Órbita Titán — Paridad funcional 1:1 del port Phaser (R8, R9, R11)
     initial.prestigioNivel = 2;
     initial.anomaliaDesbloqueada = true;
     initial.maxOleadaAnomalia = 6;
-    initial.postura = 'asalto';
     initial.silencio = true;
     initial.estadisticas.jefesDerrotados = 3;
 
@@ -152,7 +168,7 @@ describe('Órbita Titán — Paridad funcional 1:1 del port Phaser (R8, R9, R11)
     expect(validated).toEqual(sourceEngine.exportSave());
 
     if (!validated) {
-      throw new Error('Se esperaba un SaveDataV1 válido');
+      throw new Error('Se esperaba un SaveDataV2 válido');
     }
 
     const targetEngine = new SpaceGameEngine(createInitialSaveData());
@@ -160,12 +176,14 @@ describe('Órbita Titán — Paridad funcional 1:1 del port Phaser (R8, R9, R11)
     const importedSnap = targetEngine.getSnapshot();
     expect(importedSnap.creditos).toBe(8450);
     expect(importedSnap.nucleos).toBe(11);
+    expect(importedSnap.fragmentosSingularidad).toBe(7);
+    expect(importedSnap.prestigeNodes.ecoFlota).toBe(2);
     expect(importedSnap.prestigioNivel).toBe(2);
     expect(importedSnap.anomaliaDesbloqueada).toBe(true);
     expect(importedSnap.maxOleadaAnomalia).toBe(6);
     expect(importedSnap.tecnologia.imanCuantico).toBe(true);
     expect(importedSnap.talentos.calibrePesado).toBe(2);
-    expect(importedSnap.postura).toBe('asalto');
+    expect(importedSnap.minerales.ferroNucleo).toBe(3);
     expect(importedSnap.silencio).toBe(true);
 
     // Rechazo de JSON malformado, versión desconocida y tipos inválidos
@@ -175,12 +193,14 @@ describe('Órbita Titán — Paridad funcional 1:1 del port Phaser (R8, R9, R11)
       '{json-malformado',
       'null',
       '[]',
-      JSON.stringify({ ...validObj, version: 2 }),
-      JSON.stringify({ ...validObj, version: '1' }),
+      JSON.stringify({ ...validObj, version: 1 }),
+      JSON.stringify({ ...validObj, version: 3 }),
+      JSON.stringify({ ...validObj, version: '2' }),
       JSON.stringify({ ...validObj, creditos: '8450' }),
       JSON.stringify({ ...validObj, nucleos: '11' }),
       JSON.stringify({ ...validObj, mejoras: { ...validObj.mejoras, danoCanon: '9' } }),
-      JSON.stringify({ ...validObj, mejoras: { ...validObj.mejoras, autoventa: 'true' } }),
+      JSON.stringify({ ...validObj, mejoras: { ...validObj.mejoras, reactorIman: -1 } }),
+      JSON.stringify({ ...validObj, prestigeNodes: { ...validObj.prestigeNodes, ecoFlota: 99 } }),
       JSON.stringify({ ...validObj, tecnologia: { ...validObj.tecnologia, imanCuantico: 1 } }),
       JSON.stringify({ ...validObj, silencio: 'sí' }),
       JSON.stringify({ ...validObj, anomaliaDesbloqueada: 'true' }),
@@ -189,12 +209,6 @@ describe('Órbita Titán — Paridad funcional 1:1 del port Phaser (R8, R9, R11)
     for (const payload of invalidPayloads) {
       expect(parseAndValidateSaveJson(payload)).toBeNull();
     }
-
-    // Postura desconocida se sanea de forma segura al valor por defecto 'equilibrada'
-    const sanitizedPostura = parseAndValidateSaveJson(
-      JSON.stringify({ ...validObj, postura: 'berserk' })
-    );
-    expect(sanitizedPostura?.postura).toBe('equilibrada');
   });
 
   it('R8, R9: subida de rango genera talentDraft con 3 opciones, aplica talento y respeta precedencia de modales', () => {
@@ -278,23 +292,23 @@ describe('Órbita Titán — Paridad funcional 1:1 del port Phaser (R8, R9, R11)
     });
     expect(routeKeyInput({ code: 'Digit1' }, bridge.getInputContext())).toBeNull();
 
-    // VICTORY real al derrotar a Guardián Solar (Planeta 4)
+    // VICTORY real al derrotar a Cronos Singular (Sector 6)
     bridge.setActiveModal(null);
     bridge.setScreen('PLAYING');
     const victorySave = createInitialSaveData();
-    victorySave.planetaActual = 4;
-    victorySave.planetasDesbloqueados = 4;
-    victorySave.objetivosPorPlaneta[4] = PLANETS[4].umbralJefe;
+    victorySave.planetaActual = 6;
+    victorySave.planetasDesbloqueados = 6;
+    victorySave.objetivosPorPlaneta[6] = PLANETS[6].umbralJefe;
     victorySave.mejoras.danoCanon = 20;
     victorySave.sobremarcha.danoCanon = 40;
     victorySave.prestigioNivel = 50;
 
     const victoryEngine = bridge.initEngine(victorySave);
-    expect(victoryEngine.challengeBoss()).toBe(true);
+    expect(victoryEngine.invocarJefe()).toBe(true);
     const boss = victoryEngine.getRenderFrameState().targets.find((t) => t.kind === 'jefe');
     expect(boss).toBeDefined();
     if (!boss) {
-      throw new Error('Se esperaba jefe activo en Planeta 4');
+      throw new Error('Se esperaba jefe activo en Sector 6');
     }
 
     victoryEngine.handlePointerDown(boss.x, boss.y);

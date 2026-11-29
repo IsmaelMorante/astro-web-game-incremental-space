@@ -1,6 +1,10 @@
 import {
   CONSUMABLE_DEFINITIONS,
   FLEET_DEFINITIONS,
+  MINERALS,
+  PLANETS,
+  PRESTIGE_NODES,
+  SECTOR_MASTERY_THRESHOLDS,
   SHIELD_COMBAT_REGEN_RATE_PER_SEC,
   SHIELD_REGEN_RATE_PER_SEC,
   SHIP_X,
@@ -8,54 +12,166 @@ import {
   UPGRADE_DEFINITIONS,
   type CombatTarget,
   type ConsumableKey,
+  type FleetFormation,
   type FleetShipKey,
   type FlotaState,
-  type LinearUpgradeKey,
   type MejorasState,
+  type MineralId,
   type OverdriveKey,
+  type PlanetConfig,
   type PlanetId,
+  type PrestigeNodeId,
   type RandomEventKey,
-  type ShipStance,
+  type SectorMasteryMap,
   type ShipStats,
+  type SkillNodeId,
   type SobremarchaState,
+  type StationTier,
   type TalentKey,
+  type TargetKind,
   type TechNodeKey,
   type UpgradeBuyAmount,
   type UpgradeKey,
 } from './types';
 
-export function getStanceModifiers(postura: ShipStance): {
-  damageMult: number;
+export interface SkillTreeBonuses {
+  cannonDamageMult: number;
   fireRateMult: number;
+  critChanceBonus: number;
+  critDamageBonus: number;
+  manualPulseMult: number;
+  hullMult: number;
+  shieldMult: number;
   shieldRegenMult: number;
+  damageReductionBonus: number;
+  droneDamageMult: number;
+  droneFireRateMult: number;
+  fleetDamageMult: number;
   magnetBonusPx: number;
-  armorBonus: number;
-} {
-  if (postura === 'asalto') {
-    return {
-      damageMult: 1.25,
-      fireRateMult: 1.2,
-      shieldRegenMult: 0.8,
-      magnetBonusPx: 0,
-      armorBonus: 0,
-    };
-  }
-  if (postura === 'escudo') {
-    return {
-      damageMult: 1,
-      fireRateMult: 1,
-      shieldRegenMult: 1.45,
-      magnetBonusPx: 90,
-      armorBonus: 0.1,
-    };
-  }
-  return {
-    damageMult: 1,
+  lootMult: number;
+  rareEpicDropMult: number;
+}
+
+const SKILL_BONUS_TABLE: Record<SkillNodeId, Partial<SkillTreeBonuses>> = {
+  arm_t1_calibre: { cannonDamageMult: 0.15 },
+  arm_t2_cadencia: { fireRateMult: 0.12 },
+  arm_t3_critico: { critChanceBonus: 0.06 },
+  arm_t4_plasma: { cannonDamageMult: 0.2, critDamageBonus: 0.2 },
+  arm_t5_pulso: { fireRateMult: 0.15, manualPulseMult: 0.25 },
+  arm_t6_keystone: { cannonDamageMult: 0.35, critChanceBonus: 0.08 },
+  def_t1_blindaje: { hullMult: 0.2 },
+  def_t2_condensador: { shieldMult: 0.2 },
+  def_t3_regenerador: { shieldRegenMult: 0.25 },
+  def_t4_absorcion: { damageReductionBonus: 0.06 },
+  def_t5_aegis: { shieldMult: 0.3, shieldRegenMult: 0.2 },
+  def_t6_keystone: { hullMult: 0.4, shieldMult: 0.4, damageReductionBonus: 0.08 },
+  flo_t1_drones: { droneDamageMult: 0.18 },
+  flo_t2_escolta: { fleetDamageMult: 0.18 },
+  flo_t3_sincronia: { droneFireRateMult: 0.15 },
+  flo_t4_artilleria: { droneDamageMult: 0.25, fleetDamageMult: 0.25 },
+  flo_t5_enlace: { fleetDamageMult: 0.3 },
+  flo_t6_keystone: { droneDamageMult: 0.45, fleetDamageMult: 0.45 },
+  min_t1_iman: { magnetBonusPx: 35 },
+  min_t2_extraccion: { lootMult: 0.15 },
+  min_t3_prospeccion: { rareEpicDropMult: 0.15 },
+  min_t4_refineria: { lootMult: 0.2 },
+  min_t5_vortice: { magnetBonusPx: 65, rareEpicDropMult: 0.2 },
+  min_t6_keystone: { lootMult: 0.35, rareEpicDropMult: 0.25 },
+};
+
+export function getSkillTreeBonuses(
+  skillNodes?: Partial<Record<SkillNodeId, boolean>>
+): SkillTreeBonuses {
+  const result: SkillTreeBonuses = {
+    cannonDamageMult: 1,
     fireRateMult: 1,
+    critChanceBonus: 0,
+    critDamageBonus: 0,
+    manualPulseMult: 1,
+    hullMult: 1,
+    shieldMult: 1,
     shieldRegenMult: 1,
+    damageReductionBonus: 0,
+    droneDamageMult: 1,
+    droneFireRateMult: 1,
+    fleetDamageMult: 1,
     magnetBonusPx: 0,
-    armorBonus: 0,
+    lootMult: 1,
+    rareEpicDropMult: 1,
   };
+  if (!skillNodes) return result;
+
+  for (const [id, unlocked] of Object.entries(skillNodes) as [SkillNodeId, boolean | undefined][]) {
+    if (!unlocked) continue;
+    const bonus = SKILL_BONUS_TABLE[id];
+    if (!bonus) continue;
+    for (const [field, val] of Object.entries(bonus) as [keyof SkillTreeBonuses, number][]) {
+      result[field] += val;
+    }
+  }
+  return result;
+}
+
+export function getTotalCoreUpgradeLevel(mejoras: MejorasState): number {
+  return (
+    mejoras.danoCanon +
+    mejoras.cadencia +
+    mejoras.cascoEscudo +
+    mejoras.dronApoyo +
+    mejoras.reactorIman
+  );
+}
+
+export function getStationTier(mejoras: MejorasState, prestigioNivel = 0): StationTier {
+  if (prestigioNivel >= 1) return 5;
+  const total = getTotalCoreUpgradeLevel(mejoras);
+  if (total >= 140) return 5;
+  if (total >= 90) return 4;
+  if (total >= 50) return 3;
+  if (total >= 20) return 2;
+  return 1;
+}
+
+export function getSectorMasteryRank(kills: number): number {
+  let rank = 1;
+  for (let i = 0; i < SECTOR_MASTERY_THRESHOLDS.length; i++) {
+    if (kills >= SECTOR_MASTERY_THRESHOLDS[i]) {
+      rank = i + 1;
+    }
+  }
+  return Math.min(5, rank);
+}
+
+export function getSectorMasteryBonuses(
+  sectorMastery?: SectorMasteryMap,
+  currentSector?: PlanetId
+): { rareEpicDropMult: number; damageMult: number; lootMult: number } {
+  if (!sectorMastery) {
+    return { rareEpicDropMult: 1, damageMult: 1, lootMult: 1 };
+  }
+  const currentRank = currentSector ? Math.max(1, sectorMastery[currentSector]?.rank ?? 1) : 1;
+  const maxRankCount = Object.values(sectorMastery).filter((m) => m.rank >= 5).length;
+  const globalBonus = maxRankCount > 0 ? 0.15 : 0;
+
+  return {
+    rareEpicDropMult: 1 + (currentRank - 1) * 0.15,
+    damageMult: 1 + (currentRank - 1) * 0.1 + globalBonus,
+    lootMult: 1 + (currentRank - 1) * 0.1 + globalBonus,
+  };
+}
+
+export interface PrestigeNodeMultipliers {
+  fleetDamageMult: number;
+  shieldCapAndRegenMult: number;
+  critChanceBonus: number;
+  critDamageBonus: number;
+  fireRateMult: number;
+  lootMult: number;
+}
+
+export function getMilestoneMultiplier(level: number): number {
+  const safeLevel = Math.max(0, Math.floor(level));
+  return Math.pow(2, Math.floor(safeLevel / 10));
 }
 
 export function getPrestigeDamageMultiplier(prestigioNivel: number): number {
@@ -70,14 +186,88 @@ export function getPrestigeCoreReward(prestigioNivel: number, maxOleadaAnomalia 
   return 2 + Math.floor(prestigioNivel / 2) + (maxOleadaAnomalia >= 6 ? 1 : 0);
 }
 
+export function canHyperspaceJump(planetasDesbloqueados: PlanetId): boolean {
+  return planetasDesbloqueados >= 5;
+}
+
+export function getSingularityFragmentsEarned(
+  planetasDesbloqueados: PlanetId,
+  objetivosPorPlaneta: Record<PlanetId, number>,
+  totalCreditsEarned = 0
+): number {
+  if (!canHyperspaceJump(planetasDesbloqueados)) return 0;
+  const sectorBase = 3 + (planetasDesbloqueados - 5) * 4;
+  const lateKills =
+    (objetivosPorPlaneta[4] || 0) +
+    (objetivosPorPlaneta[5] || 0) +
+    (objetivosPorPlaneta[6] || 0);
+  const killBonus = Math.floor(lateKills / 30);
+  const creditBonus =
+    totalCreditsEarned >= 10000 ? Math.max(0, Math.floor(Math.log10(totalCreditsEarned)) - 3) : 0;
+  return Math.max(1, sectorBase + killBonus + creditBonus);
+}
+
+export function getPrestigeNodeCost(id: PrestigeNodeId, currentLevel: number): number | null {
+  const def = PRESTIGE_NODES[id];
+  if (!def || currentLevel >= def.maxLevel) return null;
+  return Math.round(def.baseCost * Math.pow(def.costGrowth, Math.max(0, currentLevel)));
+}
+
+export function getPrestigeNodeMultipliers(
+  prestigeNodes?: Partial<Record<PrestigeNodeId, number>>
+): PrestigeNodeMultipliers {
+  const eco = prestigeNodes?.ecoFlota ?? 0;
+  const cap = prestigeNodes?.capacitorDoble ?? 0;
+  const crit = prestigeNodes?.resonanciaCritica ?? 0;
+  const accel = prestigeNodes?.acelerador ?? 0;
+
+  return {
+    fleetDamageMult: 1 + eco * 0.25,
+    shieldCapAndRegenMult: 1 + cap * 0.2,
+    critChanceBonus: crit * 0.05,
+    critDamageBonus: crit * 0.25,
+    fireRateMult: 1 + accel * 0.15,
+    lootMult: 1 + accel * 0.15,
+  };
+}
+
+export function getSectorConfig(planetId: PlanetId): PlanetConfig {
+  return PLANETS[planetId];
+}
+
+export function getSectorHpMultiplier(planetId: PlanetId): number {
+  return PLANETS[planetId].hpMultiplier;
+}
+
+export function getSectorCreditMultiplier(planetId: PlanetId): number {
+  return PLANETS[planetId].creditMultiplier;
+}
+
+export function getSectorBossThreshold(planetId: PlanetId): number {
+  return PLANETS[planetId].umbralJefe;
+}
+
+export function getSectorTargetHp(planetId: PlanetId, kind: TargetKind): number {
+  const sector = PLANETS[planetId];
+  if (kind === 'jefe') return sector.jefePv;
+  if (kind === 'enemigo') return sector.enemigoPv;
+  return sector.asteroidePv;
+}
+
+export function getSectorTargetReward(planetId: PlanetId, kind: TargetKind): number {
+  const sector = PLANETS[planetId];
+  if (kind === 'jefe') return sector.jefeRecompensa;
+  if (kind === 'enemigo') return sector.enemigoRecompensa;
+  return sector.asteroideRecompensa;
+}
+
 export function getXpForNextRank(rango: number): number {
   return Math.round(45 + (rango - 1) * 32 + Math.pow(rango - 1, 1.35) * 10);
 }
 
 export function getCannonDamage(nivel: number, overdrive = 0): number {
   const base = 10 + 5 * nivel + 12 * overdrive;
-  const milestoneMult = nivel >= 15 ? 1.25 : 1;
-  return Math.round(base * milestoneMult);
+  return Math.round(base * getMilestoneMultiplier(nivel));
 }
 
 export function getCannonProjectileCount(nivel: number): number {
@@ -86,33 +276,48 @@ export function getCannonProjectileCount(nivel: number): number {
   return 1;
 }
 
-export function getCritChance(danoNivel: number, matrizCriticaCount = 0): number {
+export function getCritChance(
+  danoNivel: number,
+  matrizCriticaCount = 0,
+  resonanciaCriticaLevel = 0
+): number {
   const base = danoNivel >= 5 ? 0.2 : 0;
-  return Math.min(0.85, base + matrizCriticaCount * 0.08);
+  return Math.min(0.85, base + matrizCriticaCount * 0.08 + resonanciaCriticaLevel * 0.05);
 }
 
-export function getCritMultiplier(matrizCriticaCount = 0): number {
-  return 1.6 + matrizCriticaCount * 0.25;
+export function getCritMultiplier(
+  matrizCriticaCount = 0,
+  resonanciaCriticaLevel = 0
+): number {
+  return 1.6 + matrizCriticaCount * 0.25 + resonanciaCriticaLevel * 0.25;
 }
 
-export function getFireRate(nivel: number, overdrive = 0, turboCount = 0): number {
+export function getFireRate(
+  nivel: number,
+  overdrive = 0,
+  turboCount = 0,
+  aceleradorLevel = 0
+): number {
   const base = 1.0 + 0.25 * nivel + 0.3 * overdrive;
-  let mult = 1 + turboCount * 0.15;
-  if (nivel >= 5) mult += 0.15;
-  if (nivel >= 10) mult += 0.2;
-  if (nivel >= 15) mult += 0.25;
+  const mult = (1 + turboCount * 0.15 + aceleradorLevel * 0.15) * getMilestoneMultiplier(nivel);
   return Number((base * mult).toFixed(2));
 }
 
 export function getMaxHull(nivel: number, overdrive = 0): number {
-  return 80 + 25 * nivel + 45 * overdrive;
+  const base = 80 + 25 * nivel + 45 * overdrive;
+  return Math.round(base * getMilestoneMultiplier(nivel));
 }
 
-export function getMaxShield(nivel: number, overdrive = 0, escudoTalentCount = 0): number {
+export function getMaxShield(
+  nivel: number,
+  overdrive = 0,
+  escudoTalentCount = 0,
+  capacitorDobleLevel = 0
+): number {
   const base = 40 + 25 * nivel + 35 * overdrive;
-  const milestoneMult = nivel >= 15 ? 1.3 : 1;
-  const talentMult = 1 + escudoTalentCount * 0.2;
-  return Math.round(base * milestoneMult * talentMult);
+  const mult =
+    (1 + escudoTalentCount * 0.2 + capacitorDobleLevel * 0.2) * getMilestoneMultiplier(nivel);
+  return Math.round(base * mult);
 }
 
 export function getDamageReduction(cascoNivel: number): number {
@@ -123,19 +328,41 @@ export function getCombatShieldRegenMultiplier(cascoNivel: number): number {
   return cascoNivel >= 10 ? 2 : 1;
 }
 
-export function getCargoCapacity(nivel: number): number {
-  return 10 + 5 * nivel;
+export function getMagnetRadiusBonus(reactorImanLevel: number, overdrive = 0): number {
+  return (reactorImanLevel + overdrive) * 18;
 }
 
-export function getCargoValueMultiplier(bodegaNivel: number): number {
-  if (bodegaNivel >= 10) return 1.25;
-  if (bodegaNivel >= 5) return 1.1;
-  return 1;
+export function getReactorLootMultiplier(reactorImanLevel: number, overdrive = 0): number {
+  const linearMult = 1 + (reactorImanLevel + overdrive) * 0.12;
+  return linearMult * getMilestoneMultiplier(reactorImanLevel);
+}
+
+export function isAutoRefinadoUnlocked(reactorImanLevel: number): boolean {
+  return reactorImanLevel >= 5;
+}
+
+export function getAutoRefinadoValue(
+  baseValue: number,
+  reactorImanLevel: number,
+  isProtected: boolean
+): number {
+  if (isProtected || !isAutoRefinadoUnlocked(reactorImanLevel)) return 0;
+  return Math.round(baseValue * 1.15 * getReactorLootMultiplier(reactorImanLevel));
+}
+
+export function getMineralSellValue(
+  mineralId: MineralId,
+  reactorImanLevel: number,
+  autoRefined = false
+): number {
+  const def = MINERALS[mineralId];
+  const bonus = autoRefined ? 1.15 : 1;
+  return Math.round(def.baseValue * bonus * getReactorLootMultiplier(reactorImanLevel));
 }
 
 export function getDroneDamage(nivel: number, overdrive = 0): number {
   if (nivel <= 0) return 0;
-  return 12 * nivel + 24 * overdrive;
+  return Math.round((12 * nivel + 24 * overdrive) * getMilestoneMultiplier(nivel));
 }
 
 export function getDroneCount(nivel: number): number {
@@ -157,23 +384,27 @@ export function getFleetDamageMultiplier(
   talentos?: Record<TalentKey, number>,
   prestigioNivel = 0,
   sobrecargaActiva = false,
-  postura: ShipStance = 'equilibrada'
+  prestigeNodes?: Partial<Record<PrestigeNodeId, number>>,
+  skillNodes?: Partial<Record<SkillNodeId, boolean>>,
+  sectorMastery?: SectorMasteryMap,
+  currentSector?: PlanetId
 ): number {
   const maestriaFlotaCount = talentos?.maestriaFlota || 0;
-  const stance = getStanceModifiers(postura);
+  const prestigeNodeMults = getPrestigeNodeMultipliers(prestigeNodes);
+  const skillBonuses = getSkillTreeBonuses(skillNodes);
+  const masteryBonuses = getSectorMasteryBonuses(sectorMastery, currentSector);
   return (
     (1 + maestriaFlotaCount * 0.22) *
     (tecnologia?.sobrecargaFlota ? 1.35 : 1) *
     getPrestigeDamageMultiplier(prestigioNivel) *
-    (sobrecargaActiva ? 1.5 : 1) *
-    stance.damageMult
+    prestigeNodeMults.fleetDamageMult *
+    skillBonuses.fleetDamageMult *
+    masteryBonuses.damageMult *
+    (sobrecargaActiva ? 1.5 : 1)
   );
 }
 
-export function getFleetDps(
-  flota: FlotaState,
-  fleetMult = 1
-): number {
+export function getFleetDps(flota: FlotaState, fleetMult = 1): number {
   let total = 0;
   for (const def of FLEET_DEFINITIONS) {
     const count = flota[def.key] || 0;
@@ -219,6 +450,24 @@ export function getConsumableCost(key: ConsumableKey, planetId: PlanetId): numbe
   return Math.round(def.baseCoste * (1 + (planetId - 1) * 0.45));
 }
 
+export function getFormationModifiers(formation?: FleetFormation): {
+  droneDamageMult: number;
+  droneFireRateMult: number;
+  shieldRegenMult: number;
+  orbitRadiusMult: number;
+} {
+  if (formation === 'vanguardia') {
+    return { droneDamageMult: 1.2, droneFireRateMult: 1, shieldRegenMult: 1, orbitRadiusMult: 1 };
+  }
+  if (formation === 'escolta') {
+    return { droneDamageMult: 1, droneFireRateMult: 1, shieldRegenMult: 1.25, orbitRadiusMult: 0.78 };
+  }
+  if (formation === 'enjambre') {
+    return { droneDamageMult: 1, droneFireRateMult: 1.25, shieldRegenMult: 1, orbitRadiusMult: 1.22 };
+  }
+  return { droneDamageMult: 1, droneFireRateMult: 1, shieldRegenMult: 1, orbitRadiusMult: 1 };
+}
+
 export function getShipStats(
   mejoras: MejorasState,
   sobremarcha: SobremarchaState,
@@ -228,7 +477,11 @@ export function getShipStats(
   talentos?: Record<TalentKey, number>,
   prestigioNivel = 0,
   activeEvent: RandomEventKey | null = null,
-  postura: ShipStance = 'equilibrada'
+  prestigeNodes?: Partial<Record<PrestigeNodeId, number>>,
+  skillNodes?: Partial<Record<SkillNodeId, boolean>>,
+  sectorMastery?: SectorMasteryMap,
+  currentSector?: PlanetId,
+  fleetFormation?: FleetFormation
 ): ShipStats {
   const calibreCount = talentos?.calibrePesado || 0;
   const turboCount = talentos?.turborefrigeracion || 0;
@@ -236,45 +489,80 @@ export function getShipStats(
   const matrizCount = talentos?.matrizCritica || 0;
   const escudoTalentCount = talentos?.escudoRegenerativo || 0;
 
-  const stance = getStanceModifiers(postura);
+  const pMults = getPrestigeNodeMultipliers(prestigeNodes);
+  const skillBonuses = getSkillTreeBonuses(skillNodes);
+  const masteryBonuses = getSectorMasteryBonuses(sectorMastery, currentSector);
+  const formationMods = getFormationModifiers(fleetFormation);
   const prestigeDmg = getPrestigeDamageMultiplier(prestigioNivel);
-  const prestigeLoot = getPrestigeLootMultiplier(prestigioNivel);
+  const prestigeLoot = getPrestigeLootMultiplier(prestigioNivel) * pMults.lootMult;
   const sobrecargaMult = sobrecargaActiva ? 1.5 : 1;
 
   const danoCanon = Math.round(
     getCannonDamage(mejoras.danoCanon, sobremarcha.danoCanon) *
       (1 + calibreCount * 0.18) *
       prestigeDmg *
-      sobrecargaMult *
-      stance.damageMult
+      skillBonuses.cannonDamageMult *
+      masteryBonuses.damageMult *
+      sobrecargaMult
   );
   const proyectilesPorDisparo = getCannonProjectileCount(mejoras.danoCanon);
   const eventFireMult = activeEvent === 'frenesiCuantico' ? 1.45 : 1;
   const cadencia = Number(
-    (getFireRate(mejoras.cadencia, sobremarcha.cadencia, turboCount) * eventFireMult * stance.fireRateMult).toFixed(2)
+    (
+      getFireRate(
+        mejoras.cadencia,
+        sobremarcha.cadencia,
+        turboCount,
+        prestigeNodes?.acelerador ?? 0
+      ) *
+      skillBonuses.fireRateMult *
+      eventFireMult
+    ).toFixed(2)
   );
   const eventCritBonus = activeEvent === 'frenesiCuantico' ? 0.25 : 0;
-  const probCritico = Math.min(0.95, getCritChance(mejoras.danoCanon, matrizCount) + eventCritBonus);
-  const multCritico = getCritMultiplier(matrizCount);
-  const reduccionDano = Math.min(0.45, getDamageReduction(mejoras.cascoEscudo) + stance.armorBonus);
-  const cascoMax = getMaxHull(mejoras.cascoEscudo, sobremarcha.cascoEscudo);
-  const escudoMax = getMaxShield(mejoras.cascoEscudo, sobremarcha.cascoEscudo, escudoTalentCount);
+  const probCritico = Math.min(
+    0.95,
+    getCritChance(mejoras.danoCanon, matrizCount, prestigeNodes?.resonanciaCritica ?? 0) +
+      skillBonuses.critChanceBonus +
+      eventCritBonus
+  );
+  const multCritico =
+    getCritMultiplier(matrizCount, prestigeNodes?.resonanciaCritica ?? 0) +
+    skillBonuses.critDamageBonus;
+  const reduccionDano = Math.min(
+    0.55,
+    getDamageReduction(mejoras.cascoEscudo) + skillBonuses.damageReductionBonus
+  );
+  const cascoMax = Math.round(
+    getMaxHull(mejoras.cascoEscudo, sobremarcha.cascoEscudo) * skillBonuses.hullMult
+  );
+  const escudoMax = Math.round(
+    getMaxShield(
+      mejoras.cascoEscudo,
+      sobremarcha.cascoEscudo,
+      escudoTalentCount,
+      prestigeNodes?.capacitorDoble ?? 0
+    ) * skillBonuses.shieldMult
+  );
 
-  const regenTalentMult = (1 + escudoTalentCount * 0.35) * stance.shieldRegenMult;
+  const regenTalentMult =
+    (1 + escudoTalentCount * 0.35) *
+    pMults.shieldCapAndRegenMult *
+    skillBonuses.shieldRegenMult *
+    formationMods.shieldRegenMult;
   const regenCombatePorSeg =
     escudoMax *
     SHIELD_COMBAT_REGEN_RATE_PER_SEC *
     getCombatShieldRegenMultiplier(mejoras.cascoEscudo) *
     regenTalentMult;
   const regenFueraCombatePorSeg = escudoMax * SHIELD_REGEN_RATE_PER_SEC * regenTalentMult;
-  const capacidadBodega = getCargoCapacity(mejoras.capacidadBodega);
 
   const baseIman =
     165 +
-    mejoras.capacidadBodega * 24 +
+    getMagnetRadiusBonus(mejoras.reactorIman, sobremarcha.reactorIman) +
     (tecnologia?.imanCuantico ? 140 : 0) +
     imanCount * 85 +
-    stance.magnetBonusPx;
+    skillBonuses.magnetBonusPx;
   const radioIman = activeEvent === 'interferenciaMagnetica' ? 48 : baseIman;
 
   const eventLootMult =
@@ -287,10 +575,12 @@ export function getShipStats(
           : 1;
 
   const multBotin =
-    getCargoValueMultiplier(mejoras.capacidadBodega) *
+    getReactorLootMultiplier(mejoras.reactorIman, sobremarcha.reactorIman) *
     (tecnologia?.fisionMineral ? 1.3 : 1) *
     (1 + imanCount * 0.12) *
     prestigeLoot *
+    skillBonuses.lootMult *
+    masteryBonuses.lootMult *
     eventLootMult;
 
   const fleetAndDroneMult = getFleetDamageMultiplier(
@@ -298,14 +588,26 @@ export function getShipStats(
     talentos,
     prestigioNivel,
     sobrecargaActiva,
-    postura
+    prestigeNodes,
+    skillNodes,
+    sectorMastery,
+    currentSector
   );
 
   const danoDron = Math.round(
-    getDroneDamage(mejoras.dronApoyo, sobremarcha.dronApoyo) * fleetAndDroneMult
+    getDroneDamage(mejoras.dronApoyo, sobremarcha.dronApoyo) *
+      fleetAndDroneMult *
+      skillBonuses.droneDamageMult *
+      formationMods.droneDamageMult
   );
   const cantidadDrones = getDroneCount(mejoras.dronApoyo);
-  const cadenciaDron = getDroneFireRate(mejoras.dronApoyo);
+  const cadenciaDron = Number(
+    (
+      getDroneFireRate(mejoras.dronApoyo) *
+      skillBonuses.droneFireRateMult *
+      formationMods.droneFireRateMult
+    ).toFixed(2)
+  );
 
   const critExpectedMult = 1 + probCritico * (multCritico - 1);
   const hazBonus = tecnologia?.hazDesintegrador ? 1.33 : 1;
@@ -325,9 +627,9 @@ export function getShipStats(
     escudoMax,
     regenCombatePorSeg,
     regenFueraCombatePorSeg,
-    capacidadBodega,
     radioIman,
     multBotin,
+    autoRefinadoActivo: isAutoRefinadoUnlocked(mejoras.reactorIman),
     danoDron,
     cantidadDrones,
     cadenciaDron,
@@ -339,10 +641,7 @@ export function getShipStats(
 }
 
 export function getUpgradeLevel(mejoras: MejorasState, key: UpgradeKey): number {
-  if (key === 'autoventa') {
-    return mejoras.autoventa ? 1 : 0;
-  }
-  return mejoras[key as LinearUpgradeKey];
+  return mejoras[key];
 }
 
 export function isOverdriveSupported(key: UpgradeKey): key is OverdriveKey {
@@ -350,81 +649,72 @@ export function isOverdriveSupported(key: UpgradeKey): key is OverdriveKey {
     key === 'danoCanon' ||
     key === 'cadencia' ||
     key === 'cascoEscudo' ||
-    key === 'dronApoyo'
+    key === 'dronApoyo' ||
+    key === 'reactorIman'
   );
 }
 
-export function getUpgradeCost(
+export function getUpgradeCost(key: UpgradeKey, currentLevel: number): number {
+  const def = UPGRADE_DEFINITIONS.find((u) => u.key === key);
+  if (!def) return 999999;
+  return Math.round(def.baseCost * Math.pow(def.growth, Math.max(0, currentLevel)));
+}
+
+export function getBuyNCost(key: UpgradeKey, currentLevel: number, count: number): number {
+  const safeCount = Math.max(0, Math.floor(count));
+  let total = 0;
+  for (let i = 0; i < safeCount; i++) {
+    total += getUpgradeCost(key, currentLevel + i);
+  }
+  return total;
+}
+
+export function getMaxBuyCount(
   key: UpgradeKey,
   currentLevel: number,
-  overdriveLevel = 0
-): number | null {
-  const def = UPGRADE_DEFINITIONS.find((u) => u.key === key);
-  if (!def) return null;
-  if (currentLevel < def.tope) {
-    if (def.tipo === 'Único') return def.baseCoste;
-    const lateStep = Math.max(0, currentLevel - 6);
-    return def.baseCoste + def.incrementoCoste * currentLevel + Math.round(def.incrementoCoste * 0.14 * lateStep * lateStep);
+  credits: number,
+  maxSteps = 100
+): { levels: number; totalCost: number } {
+  let totalCost = 0;
+  let levels = 0;
+  for (let i = 0; i < maxSteps; i++) {
+    const stepCost = getUpgradeCost(key, currentLevel + levels);
+    if (totalCost + stepCost > credits) break;
+    totalCost += stepCost;
+    levels += 1;
   }
-  if (isOverdriveSupported(key)) {
-    const capLastCost =
-      def.baseCoste +
-      def.incrementoCoste * (def.tope - 1) +
-      Math.round(def.incrementoCoste * 0.14 * Math.max(0, def.tope - 7) ** 2);
-    return Math.round(capLastCost * 1.15 + 160 * (overdriveLevel + 1) * (1 + overdriveLevel * 0.12));
-  }
-  return null;
+  return { levels, totalCost };
 }
 
 export function getBulkUpgradePreview(
   key: UpgradeKey,
   currentLevel: number,
-  overdriveLevel: number,
+  _overdriveLevel: number,
   amount: UpgradeBuyAmount,
   credits: number
-): { levels: number; totalCost: number | null; isMaxed: boolean } {
-  const def = UPGRADE_DEFINITIONS.find((u) => u.key === key);
-  if (!def) return { levels: 0, totalCost: null, isMaxed: true };
-
-  const singleCost = getUpgradeCost(key, currentLevel, overdriveLevel);
-  if (singleCost === null) {
-    return { levels: 0, totalCost: null, isMaxed: true };
-  }
-
-  if (def.tipo === 'Único' || amount === 1) {
+): { levels: number; totalCost: number; isMaxed: boolean } {
+  const singleCost = getUpgradeCost(key, currentLevel);
+  if (amount === 1) {
     return { levels: 1, totalCost: singleCost, isMaxed: false };
   }
-
-  const maxAffordableSteps = amount === 'max' ? 50 : amount;
-  let simLevel = currentLevel;
-  let simOverdrive = overdriveLevel;
-  let totalCost = 0;
-  let levels = 0;
-
-  for (let i = 0; i < maxAffordableSteps; i++) {
-    const stepCost = getUpgradeCost(key, simLevel, simOverdrive);
-    if (stepCost === null) break;
-    if (amount === 'max' && levels > 0 && totalCost + stepCost > credits) break;
-    if (amount === 'max' && levels === 0 && stepCost > credits) {
-      return { levels: 1, totalCost: stepCost, isMaxed: false };
+  if (amount === 'max') {
+    const maxAffordable = getMaxBuyCount(key, currentLevel, credits, 50);
+    if (maxAffordable.levels === 0) {
+      return { levels: 1, totalCost: singleCost, isMaxed: false };
     }
-    totalCost += stepCost;
-    levels += 1;
-    if (simLevel < def.tope) {
-      simLevel += 1;
-    } else {
-      simOverdrive += 1;
-    }
+    return { levels: maxAffordable.levels, totalCost: maxAffordable.totalCost, isMaxed: false };
   }
-
-  return { levels: Math.max(1, levels), totalCost, isMaxed: false };
+  return {
+    levels: amount,
+    totalCost: getBuyNCost(key, currentLevel, amount),
+    isMaxed: false,
+  };
 }
 
 export function getUpgradeEffectLabel(
   key: UpgradeKey,
   level: number,
-  overdriveLevel = 0,
-  autoventaActive = false
+  overdriveLevel = 0
 ): string {
   switch (key) {
     case 'danoCanon': {
@@ -436,11 +726,12 @@ export function getUpgradeEffectLabel(
       return `${formatDecimal(getFireRate(level, overdriveLevel), 2)} disp/s`;
     case 'cascoEscudo':
       return `${formatInt(getMaxHull(level, overdriveLevel))} casco · ${formatInt(getMaxShield(level, overdriveLevel))} esc.`;
-    case 'capacidadBodega':
-      if (autoventaActive) {
-        return `Imán +${level * 24} px · Venta ×${formatDecimal(getCargoValueMultiplier(level), 2)}`;
-      }
-      return `${formatInt(getCargoCapacity(level))} espacios · imán +${level * 24}px`;
+    case 'reactorIman': {
+      const radiusPx = getMagnetRadiusBonus(level, overdriveLevel);
+      const lootMult = getReactorLootMultiplier(level, overdriveLevel);
+      const autoLabel = isAutoRefinadoUnlocked(level) ? ' · Auto-Refinado' : '';
+      return `+${formatInt(radiusPx)} px imán · ×${formatDecimal(lootMult, 2)} botín${autoLabel}`;
+    }
     case 'dronApoyo': {
       const count = getDroneCount(level);
       const dmg = getDroneDamage(level, overdriveLevel);
@@ -449,35 +740,36 @@ export function getUpgradeEffectLabel(
         ? 'Inactivo (0 daño)'
         : `${count} dron${count > 1 ? 'es' : ''} · ${formatInt(dmg)} daño · ${formatDecimal(rate, 1)}/s`;
     }
-    case 'autoventa':
-      return level >= 1 ? 'Activa' : 'Venta automática';
   }
 }
 
 export function getNextUpgradeDeltaLabel(
   key: UpgradeKey,
   level: number,
-  isOverdrive: boolean,
-  autoventaActive = false
-): string | null {
-  const def = UPGRADE_DEFINITIONS.find((u) => u.key === key);
-  if (!def) return null;
-  if (level >= def.tope && !isOverdrive) return null;
-
+  overdriveLevel = 0
+): string {
   switch (key) {
-    case 'danoCanon':
-      return isOverdrive ? '+12 daño (Sobremarcha)' : '+5 daño';
-    case 'cadencia':
-      return isOverdrive ? '+0,30 disp/s (Sobremarcha)' : '+0,25 disp/s';
-    case 'cascoEscudo':
-      return isOverdrive ? '+45 casco / +35 esc.' : '+25 casco / +25 esc.';
-    case 'capacidadBodega':
-      return autoventaActive ? '+24 px imán' : '+5 espacios';
-    case 'dronApoyo':
-      if (isOverdrive) return '+24 daño/dron (Sobremarcha)';
-      return level === 0 ? 'Activa 12 daño' : '+12 daño';
-    case 'autoventa':
-      return 'Desbloqueo único';
+    case 'danoCanon': {
+      const delta = getCannonDamage(level + 1, overdriveLevel) - getCannonDamage(level, overdriveLevel);
+      return `+${formatInt(delta)} daño`;
+    }
+    case 'cadencia': {
+      const delta = getFireRate(level + 1, overdriveLevel) - getFireRate(level, overdriveLevel);
+      return `+${formatDecimal(delta, 2)} disp/s`;
+    }
+    case 'cascoEscudo': {
+      const hullDelta = getMaxHull(level + 1, overdriveLevel) - getMaxHull(level, overdriveLevel);
+      const shieldDelta =
+        getMaxShield(level + 1, overdriveLevel) - getMaxShield(level, overdriveLevel);
+      return `+${formatInt(hullDelta)} casco / +${formatInt(shieldDelta)} esc.`;
+    }
+    case 'reactorIman':
+      return level === 4 ? '+18 px · +12 % · Desbloquea Auto-Refinado' : '+18 px imán · +12 % botín';
+    case 'dronApoyo': {
+      const dmgDelta =
+        getDroneDamage(level + 1, overdriveLevel) - getDroneDamage(level, overdriveLevel);
+      return level === 0 ? `Activa ${formatInt(dmgDelta)} daño` : `+${formatInt(dmgDelta)} daño`;
+    }
   }
 }
 

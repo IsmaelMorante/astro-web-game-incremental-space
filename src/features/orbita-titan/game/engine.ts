@@ -3,11 +3,14 @@ import {
   applyWarpGridImpulse,
   createBonusEventAsteroid,
   createBossTarget,
+  createConvoyTarget,
   createInitialMotes,
   createInitialStars,
   createNormalTarget,
+  createOverloadNodeTargets,
   createSectorContract,
   createWarpGrid,
+  pickSectorMineralDrop,
   spawnBossAttackProjectiles,
   updateWarpGrid,
   type FleetUnitState,
@@ -15,18 +18,28 @@ import {
   type WarpNode,
 } from './entities';
 import {
+  canHyperspaceJump,
   computeInterceptVelocity,
   formatCredits,
+  getAutoRefinadoValue,
   getConsumableCost,
   getFleetDamageMultiplier,
   getFleetShipCost,
+  getFormationModifiers,
+  getMineralSellValue,
   getPrestigeCoreReward,
   getPrestigeLootMultiplier,
+  getPrestigeNodeCost,
+  getSectorMasteryBonuses,
+  getSectorMasteryRank,
   getShipStats,
+  getSingularityFragmentsEarned,
+  getSkillTreeBonuses,
+  getStationTier,
   getUpgradeCost,
   getUpgradeLevel,
   getXpForNextRank,
-  isOverdriveSupported,
+  isAutoRefinadoUnlocked,
   selectAutoAimTarget,
 } from './formulas';
 import { ParticleManager } from './particles';
@@ -36,21 +49,26 @@ import {
   DEFLECTOR_PULSE_COOLDOWN_SEC,
   DEFLECTOR_PULSE_RADIUS,
   ENEMY_PROJECTILE_SPEED,
+  FIEBRE_MINERAL_DURATION_SEC,
   FLEET_DEFINITIONS,
+  FLEET_FORMATIONS,
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
   MANUAL_PULSE_COOLDOWN_SEC,
   MAX_SIMULTANEOUS_TARGETS,
   MAX_SIM_DT_SEC,
+  MINERALS,
   PALETTE,
   PLANETS,
   PLAYER_PROJECTILE_SPEED,
+  POINT_DEFENSE_INTERVAL_SEC,
+  PRESTIGE_NODES,
   RANDOM_EVENT_DEFINITIONS,
   RESPAWN_DELAY_SEC,
   SHIELD_REGEN_DELAY_SEC,
   SHIP_X,
   SHIP_Y,
-  STANCE_DEFINITIONS,
+  SKILL_TREE_NODES_MAP,
   TALENT_DEFINITIONS,
   TECH_TREE_NODES,
   UPGRADE_DEFINITIONS,
@@ -59,20 +77,25 @@ import {
   type CombatTarget,
   type ConsumableKey,
   type ContractType,
+  type FleetFormation,
   type FleetShipKey,
   type HudSnapshot,
   type LaserBeam,
-  type LinearUpgradeKey,
   type LootOrb,
-  type OverdriveKey,
+  type MineralId,
   type PlanetId,
+  type PrestigeNodeId,
   type Projectile,
   type RandomEventKey,
   type RenderFrameState,
-  type SaveDataV1,
-  type ShipStance,
+  type SaveDataV2,
+  type SectorModifierPhase,
+  type SectorModifierState,
   type ShipStats,
+  type SkillNodeId,
   type Star,
+  type TacticalEventState,
+  type TacticalEventType,
   type TalentKey,
   type TechNodeKey,
   type UpgradeBuyAmount,
@@ -86,7 +109,7 @@ export interface EngineCallbacks {
 }
 
 export class SpaceGameEngine {
-  private save: SaveDataV1;
+  private save: SaveDataV2;
   private callbacks: EngineCallbacks;
 
   private cascoActual: number;
@@ -135,10 +158,30 @@ export class SpaceGameEngine {
   };
   private manualPulseCooldown = 0;
   private deflectorCooldown = 0;
+  private deflectorHeatShieldTimer = 0;
+  private pointDefenseCooldown = POINT_DEFENSE_INTERVAL_SEC;
+
+  private sectorModPhase: SectorModifierPhase = 'active';
+  private sectorModTimer = 0;
+  private sectorModDuration = 0;
+
+  private tacticalEvent: {
+    type: TacticalEventType;
+    nombre: string;
+    descripcion: string;
+    remainingSec: number;
+    durationSec: number;
+    totalNodes: number;
+    remainingNodes: number;
+  } | null = null;
+  private tacticalEventCooldown = 26;
+  private tacticalOverdriveTimer = 0;
+  private lastTacticalEventType: TacticalEventType | null = null;
+  private novaCharge = 0;
+  private novaActiveRemaining = 0;
 
   private hitstopTimer = 0;
   private shakeIntensity = 0;
-  private bodegaLlenaAviso = false;
   private alertaTexto: string | null = null;
   private alertaTimer = 0;
   private periodicSaveTimer = 0;
@@ -151,7 +194,7 @@ export class SpaceGameEngine {
   private sectorTransitionTimer = 0;
   private sectorTransitionColor: string = PALETTE.shipAndDrone;
 
-  constructor(initialSave: SaveDataV1, callbacks: EngineCallbacks = {}) {
+  constructor(initialSave: SaveDataV2, callbacks: EngineCallbacks = {}) {
     this.save = structuredClone(initialSave);
     this.callbacks = callbacks;
     this.ensureActiveContract();
@@ -164,12 +207,84 @@ export class SpaceGameEngine {
     this.stars = createInitialStars();
     this.ambientMotes = createInitialMotes();
     this.warpGrid = createWarpGrid();
+    this.resetSectorModifierState();
     this.syncFleetUnits();
     this.seedPlanetTargets(true);
   }
 
+  private resetSectorModifierState(): void {
+    const mod = PLANETS[this.save.planetaActual].modificador;
+    this.deflectorHeatShieldTimer = 0;
+    if (mod === 'descargaEstatica') {
+      this.sectorModPhase = 'idle';
+      this.sectorModDuration = 11;
+      this.sectorModTimer = 11;
+    } else if (mod === 'llamaradaSolar') {
+      this.sectorModPhase = 'idle';
+      this.sectorModDuration = 14.5;
+      this.sectorModTimer = 14.5;
+    } else if (mod === 'distorsionTemporal') {
+      this.sectorModPhase = 'idle';
+      this.sectorModDuration = 13;
+      this.sectorModTimer = 13;
+    } else {
+      this.sectorModPhase = 'active';
+      this.sectorModDuration = 0;
+      this.sectorModTimer = 0;
+    }
+  }
+
+  private getSectorModifierState(): SectorModifierState {
+    const mod = PLANETS[this.save.planetaActual].modificador;
+    let activeEffectLabel: string | null = null;
+    if (mod === 'cinturonEstable') {
+      activeEffectLabel = '+15 % asteroides';
+    } else if (mod === 'vientoMagnetico') {
+      activeEffectLabel = '+15 % radio imán';
+    } else if (mod === 'pozoGravedad') {
+      activeEffectLabel = '+15 % botín';
+    } else if (this.sectorModPhase === 'warning') {
+      activeEffectLabel = 'Alerta ambiental';
+    } else if (this.sectorModPhase === 'active') {
+      activeEffectLabel =
+        mod === 'llamaradaSolar'
+          ? '+25 % daño cañón'
+          : mod === 'distorsionTemporal'
+            ? '×1,25 cadencia'
+            : 'Arco estático';
+    }
+    return {
+      id: mod,
+      phase: this.sectorModPhase,
+      timerSec: Math.max(0, this.sectorModTimer),
+      durationSec: this.sectorModDuration,
+      activeEffectLabel,
+    };
+  }
+
+  private getTacticalEventSnapshot(): TacticalEventState | null {
+    if (!this.tacticalEvent && this.tacticalOverdriveTimer <= 0) return null;
+    if (!this.tacticalEvent) {
+      return {
+        type: 'nodosSobrecarga',
+        nombre: 'Sobrecarga Táctica',
+        descripcion: '+40 % daño de cañón y cadencia',
+        remainingSec: this.tacticalOverdriveTimer,
+        durationSec: 10,
+        remainingNodes: 0,
+        totalNodes: 0,
+        overdriveRemainingSec: this.tacticalOverdriveTimer,
+      };
+    }
+    return {
+      ...this.tacticalEvent,
+      remainingSec: Math.max(0, this.tacticalEvent.remainingSec),
+      overdriveRemainingSec: this.tacticalOverdriveTimer,
+    };
+  }
+
   private getCurrentStats(): ShipStats {
-    return getShipStats(
+    const base = getShipStats(
       this.save.mejoras,
       this.save.sobremarcha,
       this.save.flota,
@@ -178,8 +293,41 @@ export class SpaceGameEngine {
       this.save.talentos,
       this.save.prestigioNivel,
       this.activeEvent?.key ?? null,
-      this.save.postura
+      this.save.prestigeNodes,
+      this.save.skillNodes,
+      this.save.sectorMastery,
+      this.save.planetaActual,
+      this.save.fleetFormation
     );
+
+    if (this.anomaliaActiva && this.tacticalOverdriveTimer <= 0) return base;
+
+    const mod = PLANETS[this.save.planetaActual].modificador;
+    const flareActive = !this.anomaliaActiva && mod === 'llamaradaSolar' && this.sectorModPhase === 'active';
+    const chronoActive =
+      !this.anomaliaActiva && mod === 'distorsionTemporal' && this.sectorModPhase === 'active';
+    const overdriveMult = this.tacticalOverdriveTimer > 0 ? 1.4 : 1;
+    const dmgMult = (flareActive ? 1.25 : 1) * overdriveMult;
+    const fireMult = (chronoActive ? 1.25 : 1) * overdriveMult;
+    const magnetMult = !this.anomaliaActiva && mod === 'vientoMagnetico' ? 1.15 : 1;
+    const lootMult = !this.anomaliaActiva && mod === 'pozoGravedad' ? 1.15 : 1;
+
+    if (dmgMult === 1 && fireMult === 1 && magnetMult === 1 && lootMult === 1) {
+      return base;
+    }
+
+    const danoCanon = Math.round(base.danoCanon * dmgMult);
+    const cadencia = Number((base.cadencia * fireMult).toFixed(2));
+    const dpsCanon = base.dpsCanon * dmgMult * fireMult;
+    return {
+      ...base,
+      danoCanon,
+      cadencia,
+      radioIman: Math.round(base.radioIman * magnetMult),
+      multBotin: base.multBotin * lootMult,
+      dpsCanon,
+      dpsTotal: dpsCanon + base.dpsDrones + base.dpsFlota,
+    };
   }
 
   private ensureActiveContract(): void {
@@ -207,11 +355,16 @@ export class SpaceGameEngine {
         this.save.nucleos += contract.recompensaNucleos;
         this.save.estadisticas.nucleosTotalesGanados += contract.recompensaNucleos;
       }
+      let mineralRewardText = '';
+      if (contract.recompensaMineralId && contract.recompensaMineralCantidad) {
+        const qty = contract.recompensaMineralCantidad;
+        this.save.minerales[contract.recompensaMineralId] += qty;
+        mineralRewardText = ` y +${qty} ${MINERALS[contract.recompensaMineralId].nombre}`;
+      }
 
-      const rewardLabel =
-        contract.recompensaNucleos > 0
-          ? `+${formatCredits(contract.recompensaCreditos)} y +${contract.recompensaNucleos} Núcleo`
-          : `+${formatCredits(contract.recompensaCreditos)}`;
+      const coreText =
+        contract.recompensaNucleos > 0 ? ` y +${contract.recompensaNucleos} Núcleo` : '';
+      const rewardLabel = `+${formatCredits(contract.recompensaCreditos)}${coreText}${mineralRewardText}`;
 
       this.showAlert(`Contrato completado: ${rewardLabel}`, 3.0);
       this.emitFloatingText(SHIP_X, SHIP_Y - 46, `Contrato ${rewardLabel}`, PALETTE.positive, 1.15);
@@ -222,6 +375,20 @@ export class SpaceGameEngine {
         contract.id + 1,
         this.save.planetasDesbloqueados
       );
+    }
+  }
+
+  private advanceSectorMastery(sectorId: PlanetId): void {
+    const entry = this.save.sectorMastery[sectorId];
+    entry.kills += 1;
+    const nextRank = getSectorMasteryRank(entry.kills);
+    if (nextRank > entry.rank) {
+      entry.rank = nextRank;
+      this.showAlert(
+        `Maestría ${PLANETS[sectorId].nombre}: Rango ${nextRank}/5`,
+        3.2
+      );
+      spaceAudio.playMilestone();
     }
   }
 
@@ -339,26 +506,6 @@ export class SpaceGameEngine {
     this.pointerLogicalY = logicalY;
   }
 
-  setStance(postura: ShipStance): void {
-    if (this.save.postura === postura) return;
-    spaceAudio.unlockFromUserGesture();
-    const prevStats = this.getCurrentStats();
-    this.save.postura = postura;
-    const nextStats = this.getCurrentStats();
-    if (nextStats.escudoMax > prevStats.escudoMax) {
-      this.escudoActual += nextStats.escudoMax - prevStats.escudoMax;
-    }
-    this.escudoActual = Math.min(this.escudoActual, nextStats.escudoMax);
-
-    const def = STANCE_DEFINITIONS.find((s) => s.key === postura);
-    if (def) {
-      this.emitShockwave(SHIP_X, SHIP_Y, 56, def.color, 2);
-    }
-    spaceAudio.playUpgrade();
-    persistSaveData(this.save);
-    this.callbacks.onImmediateSave?.();
-  }
-
   cycleTarget(): boolean {
     if (this.targets.length === 0) return false;
     spaceAudio.unlockFromUserGesture();
@@ -385,11 +532,69 @@ export class SpaceGameEngine {
     return true;
   }
 
+  private addNovaCharge(amount: number): void {
+    if (amount <= 0) return;
+    this.novaCharge = Math.min(100, this.novaCharge + amount);
+  }
+
+  cambiarFormacionFlota(formation: FleetFormation): boolean {
+    if (this.save.fleetFormation === formation) return false;
+    spaceAudio.unlockFromUserGesture();
+    const prevStats = this.getCurrentStats();
+    this.save.fleetFormation = formation;
+    const nextStats = this.getCurrentStats();
+    if (nextStats.escudoMax > prevStats.escudoMax) {
+      this.escudoActual += nextStats.escudoMax - prevStats.escudoMax;
+    }
+    const def = FLEET_FORMATIONS.find((f) => f.key === formation);
+    if (def) {
+      this.emitShockwave(SHIP_X, SHIP_Y, 72, def.color, 2);
+      this.showAlert(`Formación: ${def.nombre} (${def.resumen})`, 2.4);
+    }
+    spaceAudio.playUpgrade();
+    persistSaveData(this.save);
+    this.callbacks.onImmediateSave?.();
+    return true;
+  }
+
+  ciclarFormacionFlota(): FleetFormation {
+    const order: FleetFormation[] = ['vanguardia', 'escolta', 'enjambre'];
+    const idx = order.indexOf(this.save.fleetFormation);
+    const next = order[(idx + 1) % order.length];
+    this.cambiarFormacionFlota(next);
+    return next;
+  }
+
+  activarNovaOrbital(): boolean {
+    spaceAudio.unlockFromUserGesture();
+    if (this.novaCharge < 100) return false;
+
+    const stats = this.getCurrentStats();
+    this.novaCharge = 0;
+    this.novaActiveRemaining = 2.0;
+
+    const novaDamage = Math.max(1, Math.round(stats.danoCanon * 8));
+    this.emitShockwave(SHIP_X, SHIP_Y, 460, PALETTE.shipAndDrone, 4.5);
+    this.emitShockwave(SHIP_X, SHIP_Y, 340, PALETTE.mineralGold, 3.2);
+    this.emitParticles(SHIP_X, SHIP_Y, PALETTE.shipAndDrone, 28, 260, 'shard');
+    this.shakeIntensity = 9;
+
+    const snapshotTargets = [...this.targets];
+    for (const target of snapshotTargets) {
+      this.applyDamageToTarget(target, novaDamage, target.x, target.y, true);
+    }
+
+    this.showAlert('¡NOVA ORBITAL! Barrido 360° · Imán ×3 · Cámara lenta', 2.8);
+    spaceAudio.playEmp();
+    return true;
+  }
+
   triggerDeflectorPulse(): boolean {
     spaceAudio.unlockFromUserGesture();
     if (this.deflectorCooldown > 0) return false;
 
     this.deflectorCooldown = DEFLECTOR_PULSE_COOLDOWN_SEC;
+    this.deflectorHeatShieldTimer = 4.5;
     const stats = this.getCurrentStats();
     let clearedCount = 0;
 
@@ -445,6 +650,27 @@ export class SpaceGameEngine {
       }
     } else {
       this.emitFloatingText(SHIP_X, SHIP_Y - 34, 'Pulso deflector', PALETTE.shield, 0.95);
+    }
+
+    const boss = this.targets.find((t) => t.kind === 'jefe');
+    if (boss && (boss.bossSweepTelegraphRemaining ?? 0) > 0) {
+      boss.bossSweepTelegraphRemaining = 0;
+      boss.bossSweepCooldown = 7.0;
+      const counterDmg = Math.max(1, Math.round(stats.danoCanon * 3));
+      this.beams.push({
+        x1: SHIP_X,
+        y1: SHIP_Y,
+        x2: boss.x,
+        y2: boss.y,
+        color: PALETTE.shield,
+        width: 4.5,
+        life: 0.25,
+        maxLife: 0.25,
+      });
+      this.emitFloatingText(boss.x, boss.y - boss.radius - 14, 'CONTRAATAQUE ×3', PALETTE.shield, 1.25);
+      this.showAlert('¡Rayo del jefe contraatacado (×3 daño)!', 2.6);
+      this.applyDamageToTarget(boss, counterDmg, boss.x, boss.y, true);
+      spaceAudio.playDeflectorCounter();
     }
 
     this.emitShockwave(SHIP_X, SHIP_Y, DEFLECTOR_PULSE_RADIUS, PALETTE.shield, 3.2);
@@ -505,7 +731,7 @@ export class SpaceGameEngine {
   }
 
   private spawnLootOrbs(target: CombatTarget): void {
-    const planet = PLANETS[this.anomaliaActiva ? 4 : this.save.planetaActual];
+    const effectivePlanetId: PlanetId = this.anomaliaActiva ? 6 : this.save.planetaActual;
     const orbCount =
       target.kind === 'jefe'
         ? 8
@@ -518,15 +744,31 @@ export class SpaceGameEngine {
     const perOrbCredits = Math.max(1, Math.round(target.reward / orbCount));
     const perOrbXp = Math.max(1, Math.round(target.xpValue / orbCount));
     const orbKind = target.kind === 'asteroide' ? 'mineral' : 'valioso';
-    const orbColor =
-      target.kind === 'asteroide' ? planet.theme.asteroidVein : PALETTE.positive;
+
+    const skillBonuses = getSkillTreeBonuses(this.save.skillNodes);
+    const masteryBonuses = getSectorMasteryBonuses(
+      this.save.sectorMastery,
+      effectivePlanetId
+    );
+    const fiebreMult =
+      !this.anomaliaActiva && effectivePlanetId === this.save.fiebreMineral.sectorId ? 2 : 1;
+    const rareEpicMult =
+      fiebreMult * skillBonuses.rareEpicDropMult * masteryBonuses.rareEpicDropMult;
 
     for (let i = 0; i < orbCount; i++) {
+      const mineralId = pickSectorMineralDrop(
+        effectivePlanetId,
+        target.kind,
+        target.eliteTrait,
+        rareEpicMult
+      );
+      const mineralDef = MINERALS[mineralId];
       const angle = (i / orbCount) * Math.PI * 2 + Math.random() * 0.6;
       const speed = 70 + Math.random() * 95;
       this.orbs.push({
         id: this.nextEntityId++,
         kind: orbKind,
+        mineralId,
         x: target.x + Math.cos(angle) * 6,
         y: target.y + Math.sin(angle) * 6,
         vx: Math.cos(angle) * speed,
@@ -535,7 +777,7 @@ export class SpaceGameEngine {
         cores: 0,
         xp: perOrbXp,
         radius: target.kind === 'jefe' ? 7 : 5.5,
-        color: orbColor,
+        color: mineralDef.color,
         age: 0,
         magnetized: false,
       });
@@ -623,6 +865,7 @@ export class SpaceGameEngine {
   }
 
   private collectOrb(orb: LootOrb, stats: ShipStats): void {
+    this.addNovaCharge(2);
     this.orbCombo = Math.min(12, this.orbCombo + 1);
     this.orbComboTimer = 1.65;
     if (this.orbCombo > this.save.estadisticas.mejorRachaOrbes) {
@@ -651,21 +894,46 @@ export class SpaceGameEngine {
     }
 
     const effectiveCredits = Math.max(1, Math.round(orb.credits * stats.multBotin));
-    if (this.save.mejoras.autoventa) {
-      this.save.creditos += effectiveCredits;
-      this.save.estadisticas.creditosTotalesGanados += effectiveCredits;
-      this.bodegaLlenaAviso = false;
-      this.emitFloatingText(
-        SHIP_X + (Math.random() - 0.5) * 32,
-        SHIP_Y - 26,
-        `+${formatCredits(effectiveCredits)}`,
-        PALETTE.positive,
-        0.92
-      );
-    } else if (this.save.bodega.unidades < stats.capacidadBodega) {
-      this.save.bodega.unidades += 1;
-      this.save.bodega.valorCreditos += effectiveCredits;
-      this.bodegaLlenaAviso = this.save.bodega.unidades >= stats.capacidadBodega;
+    this.save.creditos += effectiveCredits;
+    this.save.estadisticas.creditosTotalesGanados += effectiveCredits;
+
+    const mineralId = orb.mineralId;
+    if (mineralId) {
+      this.advanceContract('minerales', 1);
+      const mineralDef = MINERALS[mineralId];
+      const isProtected = this.save.proteccionMinerales[mineralId];
+      const autoRefinado = isAutoRefinadoUnlocked(this.save.mejoras.reactorIman);
+
+      if (autoRefinado && !isProtected) {
+        const refinedCredits = getAutoRefinadoValue(
+          mineralDef.baseValue,
+          this.save.mejoras.reactorIman,
+          false
+        );
+        this.save.creditos += refinedCredits;
+        this.save.estadisticas.creditosTotalesGanados += refinedCredits;
+        this.emitFloatingText(
+          SHIP_X + (Math.random() - 0.5) * 32,
+          SHIP_Y - 26,
+          `+${formatCredits(effectiveCredits + refinedCredits)}`,
+          PALETTE.positive,
+          0.92
+        );
+      } else {
+        this.save.minerales[mineralId] += 1;
+        const label =
+          mineralDef.rarity === 'common'
+            ? `+${effectiveCredits} cr`
+            : `+1 ${mineralDef.nombre}`;
+        this.emitFloatingText(
+          SHIP_X + (Math.random() - 0.5) * 28,
+          SHIP_Y - 26,
+          label,
+          mineralDef.color,
+          mineralDef.rarity === 'epic' ? 1.05 : 0.88
+        );
+      }
+    } else {
       this.emitFloatingText(
         SHIP_X + (Math.random() - 0.5) * 28,
         SHIP_Y - 26,
@@ -673,8 +941,6 @@ export class SpaceGameEngine {
         orb.color,
         0.85
       );
-    } else {
-      this.bodegaLlenaAviso = true;
     }
 
     spaceAudio.playOrbCollect(this.orbCombo - 1, false);
@@ -682,7 +948,7 @@ export class SpaceGameEngine {
 
   private updateAmbientVisuals(dt: number): void {
     this.visualTime += dt;
-    const planet = PLANETS[this.anomaliaActiva ? 4 : this.save.planetaActual];
+    const planet = PLANETS[this.anomaliaActiva ? 6 : this.save.planetaActual];
     const style = planet.theme.ambientStyle;
 
     for (const star of this.stars) {
@@ -766,9 +1032,38 @@ export class SpaceGameEngine {
     if (this.deflectorCooldown > 0) {
       this.deflectorCooldown = Math.max(0, this.deflectorCooldown - dt);
     }
+    if (this.deflectorHeatShieldTimer > 0) {
+      this.deflectorHeatShieldTimer = Math.max(0, this.deflectorHeatShieldTimer - dt);
+    }
+    if (this.tacticalOverdriveTimer > 0) {
+      this.tacticalOverdriveTimer = Math.max(0, this.tacticalOverdriveTimer - dt);
+    }
+    if (this.novaActiveRemaining > 0) {
+      this.novaActiveRemaining = Math.max(0, this.novaActiveRemaining - dt);
+    }
+    const worldDt = dt * (this.novaActiveRemaining > 0 ? 0.6 : 1);
     for (const key of ['sobrecarga', 'reparacion', 'emp'] as ConsumableKey[]) {
       if (this.consumableCooldowns[key] > 0) {
         this.consumableCooldowns[key] = Math.max(0, this.consumableCooldowns[key] - dt);
+      }
+    }
+
+    if (this.save.tiempoJugadoSegundos * 1000 >= this.save.fiebreMineral.endsAt) {
+      const nextSector = ((this.save.fiebreMineral.sectorId % 6) + 1) as PlanetId;
+      this.save.fiebreMineral = {
+        sectorId: nextSector,
+        endsAt: Math.round((this.save.tiempoJugadoSegundos + FIEBRE_MINERAL_DURATION_SEC) * 1000),
+      };
+      this.showAlert(`Fiebre Mineral (×2): ${PLANETS[nextSector].nombre}`, 3.0);
+    }
+
+    if (this.save.contratoActivo?.remainingSec !== undefined) {
+      this.save.contratoActivo.remainingSec -= dt;
+      if (this.save.contratoActivo.remainingSec <= 0) {
+        this.save.contratoActivo = createSectorContract(
+          this.save.contratoActivo.id + 1,
+          this.save.planetasDesbloqueados
+        );
       }
     }
 
@@ -833,21 +1128,49 @@ export class SpaceGameEngine {
         this.respawnQueue[i] -= dt;
         if (this.respawnQueue[i] <= 0) {
           this.respawnQueue.splice(i, 1);
-          if (this.targets.length < MAX_SIMULTANEOUS_TARGETS) {
+          const normalCount = this.targets.filter((t) => !t.tacticalRole).length;
+          if (normalCount < MAX_SIMULTANEOUS_TARGETS) {
             this.spawnNextNormalTarget(false);
           }
         }
       }
     }
 
+    this.stepSectorModifier(dt, stats);
+    this.stepTacticalEvent(dt);
+
+    const mod = PLANETS[this.save.planetaActual].modificador;
+    const chronoEnemySpeedMult =
+      !this.anomaliaActiva && mod === 'distorsionTemporal' && this.sectorModPhase === 'active'
+        ? 1.15
+        : 1;
+    const lateralAsteroidDrift =
+      !this.anomaliaActiva && mod === 'vientoMagnetico' ? 10 * dt : 0;
+
     const targetsSnapshot = [...this.targets];
     for (const t of targetsSnapshot) {
       const prevX = t.x;
       const prevY = t.y;
+      const tDt = t.kind === 'asteroide' && !t.tacticalRole ? dt : worldDt;
+
+      if (t.tacticalRole === 'convoy') {
+        t.x += t.vx * tDt;
+        t.y += t.vy * tDt;
+        if (t.hitFlash > 0) t.hitFlash = Math.max(0, t.hitFlash - dt * 6);
+        continue;
+      }
+
+      if (t.kind === 'jefe' && (t.bossStunRemaining ?? 0) > 0) {
+        t.bossStunRemaining = Math.max(0, (t.bossStunRemaining ?? 0) - tDt);
+        t.telegraph = 0;
+        if (t.hitFlash > 0) t.hitFlash = Math.max(0, t.hitFlash - dt * 6);
+        continue;
+      }
 
       const approachRate = t.kind === 'jefe' ? 1.4 : t.kind === 'enemigo' ? 1.6 : 0.85;
-      t.orbitRadius += (t.desiredOrbitRadius - t.orbitRadius) * Math.min(1, dt * approachRate);
-      t.orbitAngle += t.orbitSpeed * dt;
+      t.orbitRadius += (t.desiredOrbitRadius - t.orbitRadius) * Math.min(1, tDt * approachRate);
+      const speedMult = t.kind === 'asteroide' ? 1 : chronoEnemySpeedMult;
+      t.orbitAngle += t.orbitSpeed * speedMult * tDt;
 
       const weave =
         t.eliteTrait === 'veloz'
@@ -855,7 +1178,10 @@ export class SpaceGameEngine {
           : t.kind === 'enemigo'
             ? Math.sin(this.visualTime * 2.2 + t.spawnOrder) * 14
             : 0;
-      const nextX = SHIP_X + Math.cos(t.orbitAngle) * (t.orbitRadius + weave) * 1.24;
+      const nextX =
+        SHIP_X +
+        Math.cos(t.orbitAngle) * (t.orbitRadius + weave) * 1.24 +
+        (t.kind === 'asteroide' ? lateralAsteroidDrift : 0);
       const nextY = SHIP_Y + Math.sin(t.orbitAngle) * (t.orbitRadius + weave) * 0.86;
 
       if (t.orbitRadius < 280) {
@@ -866,20 +1192,23 @@ export class SpaceGameEngine {
         t.y = nextY;
       }
 
-      t.vx = dt > 0 ? (t.x - prevX) / dt : 0;
-      t.vy = dt > 0 ? (t.y - prevY) / dt : 0;
+      t.vx = tDt > 0 ? (t.x - prevX) / tDt : 0;
+      t.vy = tDt > 0 ? (t.y - prevY) / tDt : 0;
 
       if (t.hitFlash > 0) t.hitFlash = Math.max(0, t.hitFlash - dt * 6);
-      if (t.empStunTimer > 0) t.empStunTimer = Math.max(0, t.empStunTimer - dt);
+      if (t.empStunTimer > 0) t.empStunTimer = Math.max(0, t.empStunTimer - tDt);
 
       if (t.kind === 'asteroide') {
-        t.rotation += t.rotSpeed * dt;
+        t.rotation += t.rotSpeed * tDt;
       } else {
         t.rotation = Math.atan2(SHIP_Y - t.y, SHIP_X - t.x);
+        if (t.kind === 'jefe') {
+          this.stepBossSweep(t, tDt, stats);
+        }
 
         if (t.empStunTimer <= 0) {
           const enemyCooldownScale = this.activeEvent?.key === 'tormentaIonica' ? 0.65 : 1;
-          t.fireCooldown -= dt * enemyCooldownScale;
+          t.fireCooldown -= tDt * enemyCooldownScale;
           t.telegraph = t.fireCooldown <= 0.38 ? Math.max(0, 1 - t.fireCooldown / 0.38) : 0;
 
           if (t.fireCooldown <= 0) {
@@ -891,7 +1220,11 @@ export class SpaceGameEngine {
               const bossShots = spawnBossAttackProjectiles(t, () => this.nextEntityId++);
               this.projectiles.push(...bossShots);
 
-              if ((t.bossPlanetId === 4 || this.anomaliaActiva) && t.hp < t.maxHp * 0.55 && !t.bossSummonedEscorts) {
+              if (
+                ((t.bossPlanetId !== undefined && t.bossPlanetId >= 4) || this.anomaliaActiva) &&
+                t.hp < t.maxHp * 0.55 &&
+                !t.bossSummonedEscorts
+              ) {
                 t.bossSummonedEscorts = true;
                 this.spawnNextNormalTarget(false, 'enemigo');
                 this.spawnNextNormalTarget(false, 'enemigo');
@@ -899,7 +1232,7 @@ export class SpaceGameEngine {
               }
             } else {
               const angle = Math.atan2(SHIP_Y - t.y, SHIP_X - t.x);
-              const activeTheme = PLANETS[this.anomaliaActiva ? 4 : this.save.planetaActual].theme;
+              const activeTheme = PLANETS[this.anomaliaActiva ? 6 : this.save.planetaActual].theme;
               this.projectiles.push({
                 id: this.nextEntityId++,
                 fromPlayer: false,
@@ -978,11 +1311,9 @@ export class SpaceGameEngine {
         const baseColor =
           this.sobrecargaTimer > 0
             ? PALETTE.warning
-            : this.save.postura === 'asalto'
-              ? PALETTE.enemy
-              : isPlasma
-                ? '#67E8F9'
-                : PALETTE.shipAndDrone;
+            : isPlasma
+              ? '#67E8F9'
+              : PALETTE.shipAndDrone;
         const bounceCount = this.save.tecnologia.rebotes ? 1 : 0;
 
         for (let s = 0; s < count; s++) {
@@ -1073,17 +1404,22 @@ export class SpaceGameEngine {
       this.save.talentos,
       this.save.prestigioNivel,
       this.sobrecargaTimer > 0,
-      this.save.postura
+      this.save.prestigeNodes,
+      this.save.skillNodes,
+      this.save.sectorMastery,
+      this.save.planetaActual
     );
 
+    const formationMods = getFormationModifiers(this.save.fleetFormation);
     for (const unit of this.fleetUnits) {
       const def = FLEET_DEFINITIONS.find((f) => f.key === unit.key)!;
       const orbitSpeed = unit.key === 'caza' ? 1.15 : unit.key === 'corbeta' ? -0.75 : 0.45;
       unit.angle += orbitSpeed * dt;
       unit.cooldown -= dt;
 
-      const fx = SHIP_X + Math.cos(unit.angle) * def.radioOrbita;
-      const fy = SHIP_Y + Math.sin(unit.angle) * def.radioOrbita;
+      const orbitRadius = def.radioOrbita * formationMods.orbitRadiusMult;
+      const fx = SHIP_X + Math.cos(unit.angle) * orbitRadius;
+      const fy = SHIP_Y + Math.sin(unit.angle) * orbitRadius;
 
       const fleetTarget = activeTarget || selectAutoAimTarget(this.targets);
       if (fleetTarget && unit.cooldown <= 0) {
@@ -1138,9 +1474,10 @@ export class SpaceGameEngine {
         }
       }
 
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.life -= dt;
+      const pDt = p.fromPlayer ? dt : worldDt;
+      p.x += p.vx * pDt;
+      p.y += p.vy * pDt;
+      p.life -= pDt;
 
       if (
         p.life <= 0 ||
@@ -1219,7 +1556,9 @@ export class SpaceGameEngine {
       }
     }
 
-    const pullAccel = this.save.tecnologia.imanCuantico ? 980 : 620;
+    const novaMagnetMult = this.novaActiveRemaining > 0 ? 3 : 1;
+    const effectiveMagnetRadius = stats.radioIman * novaMagnetMult;
+    const pullAccel = (this.save.tecnologia.imanCuantico ? 980 : 620) * novaMagnetMult;
     for (let i = this.orbs.length - 1; i >= 0; i--) {
       const orb = this.orbs[i];
       orb.age += dt;
@@ -1236,18 +1575,29 @@ export class SpaceGameEngine {
       const dy = SHIP_Y - orb.y;
       const dist = Math.hypot(dx, dy);
 
-      if (orb.age >= 0.18 && (dist <= stats.radioIman || (orb.kind === 'nucleo' && orb.age > 2.2) || orb.age > 5.0)) {
+      if (
+        this.novaActiveRemaining > 0 ||
+        (orb.age >= 0.18 &&
+          (dist <= effectiveMagnetRadius || (orb.kind === 'nucleo' && orb.age > 2.2) || orb.age > 5.0))
+      ) {
         orb.magnetized = true;
       }
 
       if (orb.magnetized && dist > 1) {
-        const pullSpeed = 260 + Math.min(460, orb.age * pullAccel * 0.45);
+        const pullSpeed = (260 + Math.min(460, orb.age * pullAccel * 0.45)) * novaMagnetMult;
         orb.vx += ((dx / dist) * pullSpeed - orb.vx) * Math.min(1, dt * 8.5);
         orb.vy += ((dy / dist) * pullSpeed - orb.vy) * Math.min(1, dt * 8.5);
       } else {
         const damping = Math.pow(0.08, dt);
         orb.vx *= damping;
         orb.vy *= damping;
+        if (!this.anomaliaActiva && mod === 'vientoMagnetico') {
+          orb.vx += 24 * dt;
+        }
+        if (!this.anomaliaActiva && mod === 'pozoGravedad' && dist > 24) {
+          orb.vx += (dx / dist) * 38 * dt;
+          orb.vy += (dy / dist) * 38 * dt;
+        }
       }
 
       orb.x = Math.max(16, Math.min(LOGICAL_WIDTH - 16, orb.x + orb.vx * dt));
@@ -1258,6 +1608,325 @@ export class SpaceGameEngine {
         this.collectOrb(orb, stats);
       }
     }
+
+    this.stepPointDefenseLaser(dt, stats);
+  }
+
+  private triggerStaticArcDischarge(stats: ShipStats): void {
+    const shockDmg = Math.max(10, Math.round(stats.danoCanon * 1.6));
+    const enemies = this.targets.filter((t) => t.kind === 'enemigo' || t.kind === 'jefe');
+    this.emitShockwave(SHIP_X, SHIP_Y, 260, '#A855F7', 2.4);
+    for (const enemy of enemies) {
+      this.beams.push({
+        x1: SHIP_X,
+        y1: SHIP_Y,
+        x2: enemy.x,
+        y2: enemy.y,
+        color: '#E879F9',
+        width: 2.4,
+        life: 0.25,
+        maxLife: 0.25,
+      });
+      this.applyDamageToTarget(enemy, shockDmg, enemy.x, enemy.y, false);
+    }
+    this.showAlert('Descarga estática aplicada', 1.8);
+    spaceAudio.playLaserBeam();
+  }
+
+  private stepSectorModifier(dt: number, stats: ShipStats): void {
+    if (this.anomaliaActiva) return;
+    const mod = PLANETS[this.save.planetaActual].modificador;
+    if (mod !== 'descargaEstatica' && mod !== 'llamaradaSolar' && mod !== 'distorsionTemporal') {
+      return;
+    }
+
+    if (mod === 'llamaradaSolar' && this.sectorModPhase === 'active' && this.deflectorHeatShieldTimer <= 0) {
+      const heat = Math.max(0.5, stats.escudoMax * 0.03) * dt;
+      this.escudoActual = Math.max(0, this.escudoActual - heat);
+    }
+
+    this.sectorModTimer -= dt;
+    if (this.sectorModTimer > 0) return;
+
+    if (this.sectorModPhase === 'idle') {
+      this.sectorModPhase = 'warning';
+      this.sectorModDuration = mod === 'llamaradaSolar' ? 1.5 : 1.0;
+      this.sectorModTimer = this.sectorModDuration;
+      const warnLabel =
+        mod === 'descargaEstatica'
+          ? 'Alerta: Descarga estática inminente'
+          : mod === 'llamaradaSolar'
+            ? 'Alerta: Llamarada solar (activa Deflector)'
+            : 'Alerta: Distorsión temporal inminente';
+      this.showAlert(warnLabel, 1.5);
+      return;
+    }
+
+    if (this.sectorModPhase === 'warning') {
+      this.sectorModPhase = 'active';
+      if (mod === 'descargaEstatica') {
+        this.sectorModDuration = 0.4;
+        this.sectorModTimer = 0.4;
+        this.triggerStaticArcDischarge(stats);
+      } else {
+        this.sectorModDuration = 4.0;
+        this.sectorModTimer = 4.0;
+      }
+      return;
+    }
+
+    this.sectorModPhase = 'idle';
+    this.sectorModDuration = mod === 'descargaEstatica' ? 11 : mod === 'llamaradaSolar' ? 14.5 : 13;
+    this.sectorModTimer = this.sectorModDuration;
+  }
+
+  triggerTacticalEvent(forceType?: TacticalEventType): boolean {
+    if (this.tacticalEvent !== null) return false;
+    const chosen: TacticalEventType =
+      forceType ?? (this.lastTacticalEventType === 'convoyDorado' ? 'nodosSobrecarga' : 'convoyDorado');
+    this.lastTacticalEventType = chosen;
+
+    if (chosen === 'convoyDorado') {
+      const convoy = createConvoyTarget({
+        id: this.nextEntityId++,
+        spawnOrder: this.nextSpawnOrder++,
+        planetId: this.save.planetaActual,
+      });
+      this.targets.push(convoy);
+      this.tacticalEvent = {
+        type: 'convoyDorado',
+        nombre: 'Convoy Dorado',
+        descripcion: 'Destruye el convoy blindado antes de que escape.',
+        remainingSec: 16,
+        durationSec: 16,
+        totalNodes: 1,
+        remainingNodes: 1,
+      };
+      this.showAlert('Evento Táctico: Convoy Dorado detectado', 3.0);
+    } else {
+      const nodes = createOverloadNodeTargets({
+        nextId: () => this.nextEntityId++,
+        nextSpawnOrder: () => this.nextSpawnOrder++,
+        planetId: this.save.planetaActual,
+        count: 3,
+      });
+      this.targets.push(...nodes);
+      this.tacticalEvent = {
+        type: 'nodosSobrecarga',
+        nombre: 'Nodos de Sobrecarga',
+        descripcion: 'Destruye los 3 nodos para activar Sobrecarga (+40 % daño y cadencia).',
+        remainingSec: 18,
+        durationSec: 18,
+        totalNodes: nodes.length,
+        remainingNodes: nodes.length,
+      };
+      this.showAlert('Evento Táctico: Nodos de Sobrecarga desplegados', 3.0);
+    }
+
+    this.emitShockwave(SHIP_X, SHIP_Y, 175, PALETTE.mineralGold, 2.5);
+    spaceAudio.playEventStart(false);
+    return true;
+  }
+
+  private clearTacticalTargets(): void {
+    this.targets = this.targets.filter((t) => !t.tacticalRole);
+    if (this.lockedTargetId !== null && !this.targets.some((t) => t.id === this.lockedTargetId)) {
+      this.lockedTargetId = null;
+    }
+  }
+
+  private stepTacticalEvent(dt: number): void {
+    if (this.tacticalEvent) {
+      this.tacticalEvent.remainingSec -= dt;
+      const convoyEscaped =
+        this.tacticalEvent.type === 'convoyDorado' &&
+        !this.targets.some(
+          (t) =>
+            t.tacticalRole === 'convoy' &&
+            t.x >= -20 &&
+            t.x <= LOGICAL_WIDTH + 20
+        );
+      if (this.tacticalEvent.remainingSec <= 0 || convoyEscaped) {
+        this.clearTacticalTargets();
+        this.tacticalEvent = null;
+        this.tacticalEventCooldown = 32;
+      }
+      return;
+    }
+
+    if (!this.anomaliaActiva && !this.hasActiveBoss()) {
+      this.tacticalEventCooldown -= dt;
+      if (this.tacticalEventCooldown <= 0) {
+        this.tacticalEventCooldown = 32;
+        this.triggerTacticalEvent();
+      }
+    }
+  }
+
+  private handleTacticalTargetKilled(target: CombatTarget): boolean {
+    if (!target.tacticalRole) return false;
+    const stats = this.getCurrentStats();
+    const sector = PLANETS[this.save.planetaActual];
+
+    if (target.tacticalRole === 'convoy') {
+      const creditBurst = Math.round(target.reward * stats.multBotin);
+      const dropId = Math.random() < 0.35 ? sector.epicMineral : sector.rareMineral;
+      this.save.creditos += creditBurst;
+      this.save.estadisticas.creditosTotalesGanados += creditBurst;
+      this.save.minerales[dropId] += 1;
+      this.tacticalEvent = null;
+      this.tacticalEventCooldown = 32;
+      this.emitFloatingText(
+        target.x,
+        target.y - 20,
+        `+${formatCredits(creditBurst)} · +1 ${MINERALS[dropId].nombre}`,
+        PALETTE.mineralGold,
+        1.2
+      );
+      this.showAlert(`Convoy capturado: +${formatCredits(creditBurst)} y ${MINERALS[dropId].nombre}`, 3.2);
+      spaceAudio.playContractComplete();
+      persistSaveData(this.save);
+      return true;
+    }
+
+    if (this.tacticalEvent && this.tacticalEvent.type === 'nodosSobrecarga') {
+      this.tacticalEvent.remainingNodes = Math.max(0, this.tacticalEvent.remainingNodes - 1);
+      if (this.tacticalEvent.remainingNodes === 0) {
+        this.tacticalEvent = null;
+        this.tacticalEventCooldown = 32;
+        this.tacticalOverdriveTimer = 10.0;
+        this.emitShockwave(SHIP_X, SHIP_Y, 150, PALETTE.warning, 3.0);
+        this.showAlert('¡Sobrecarga Táctica activa (+40 % daño y cadencia, 10 s)!', 3.4);
+        spaceAudio.playMilestone();
+      }
+    }
+    return true;
+  }
+
+  private stepPointDefenseLaser(dt: number, stats: ShipStats): void {
+    const tier = getStationTier(this.save.mejoras, this.save.prestigioNivel);
+    if (tier < 3) return;
+
+    this.pointDefenseCooldown -= dt;
+    if (this.pointDefenseCooldown > 0) return;
+    this.pointDefenseCooldown = POINT_DEFENSE_INTERVAL_SEC;
+
+    let nearestProjIdx = -1;
+    let bestProjDist = Infinity;
+    for (let i = 0; i < this.projectiles.length; i++) {
+      const p = this.projectiles[i];
+      if (p.fromPlayer) continue;
+      const dist = Math.hypot(p.x - SHIP_X, p.y - SHIP_Y);
+      if (dist < bestProjDist) {
+        bestProjDist = dist;
+        nearestProjIdx = i;
+      }
+    }
+
+    if (nearestProjIdx !== -1) {
+      const p = this.projectiles[nearestProjIdx];
+      this.projectiles.splice(nearestProjIdx, 1);
+      this.beams.push({
+        x1: SHIP_X,
+        y1: SHIP_Y,
+        x2: p.x,
+        y2: p.y,
+        color: PALETTE.shield,
+        width: 2.5,
+        life: 0.16,
+        maxLife: 0.16,
+      });
+      this.emitParticles(p.x, p.y, PALETTE.shield, 6, 90);
+      this.save.estadisticas.proyectilesDeflectados += 1;
+      spaceAudio.playLaserBeam();
+      return;
+    }
+
+    const threat = selectAutoAimTarget(this.targets);
+    if (!threat) return;
+    this.beams.push({
+      x1: SHIP_X,
+      y1: SHIP_Y,
+      x2: threat.x,
+      y2: threat.y,
+      color: PALETTE.shield,
+      width: 2.8,
+      life: 0.18,
+      maxLife: 0.18,
+    });
+    this.applyDamageToTarget(threat, Math.max(1, Math.round(stats.danoCanon * 1.5)), threat.x, threat.y, false);
+    spaceAudio.playLaserBeam();
+  }
+
+  private stepBossSweep(boss: CombatTarget, dt: number, stats: ShipStats): void {
+    if (boss.bossPhase !== 2) return;
+
+    if ((boss.bossSweepTelegraphRemaining ?? 0) > 0) {
+      boss.bossSweepTelegraphRemaining = Math.max(0, (boss.bossSweepTelegraphRemaining ?? 0) - dt);
+      if (boss.bossSweepTelegraphRemaining <= 0) {
+        boss.bossSweepCooldown = 6.5;
+        const sweepDmg = Math.max(1, Math.round(boss.damage * 2.2 * (1 - stats.reduccionDano)));
+        this.beams.push({
+          x1: boss.x,
+          y1: boss.y,
+          x2: SHIP_X,
+          y2: SHIP_Y,
+          color: PALETTE.boss,
+          width: 5.5,
+          life: 0.28,
+          maxLife: 0.28,
+        });
+        this.applyDamageToPlayer(sweepDmg);
+        spaceAudio.playLaserBeam();
+      }
+      return;
+    }
+
+    boss.bossSweepCooldown = (boss.bossSweepCooldown ?? 4.5) - dt;
+    if (boss.bossSweepCooldown <= 0) {
+      boss.bossSweepTelegraphRemaining = 1.2;
+      this.showAlert(`${boss.name}: ¡Rayo de barrido (1,2 s) · Usa Deflector!`, 1.4);
+    }
+  }
+
+  private applyBossWeakpointDamage(
+    boss: CombatTarget,
+    damage: number,
+    hitX: number,
+    hitY: number
+  ): void {
+    const weakpoints = boss.bossWeakpoints;
+    if (!weakpoints || weakpoints.length === 0) return;
+
+    let bestWp = null;
+    let bestDist = 32;
+    for (const wp of weakpoints) {
+      if (wp.destroyed) continue;
+      const wpAngle = boss.rotation + wp.offsetAngle;
+      const wpX = boss.x + Math.cos(wpAngle) * wp.offsetDist;
+      const wpY = boss.y + Math.sin(wpAngle) * wp.offsetDist;
+      const dist = Math.hypot(hitX - wpX, hitY - wpY);
+      if (dist <= bestDist) {
+        bestDist = dist;
+        bestWp = wp;
+      }
+    }
+
+    if (!bestWp) return;
+    bestWp.hp = Math.max(0, bestWp.hp - damage);
+    if (bestWp.hp > 0) return;
+
+    bestWp.destroyed = true;
+    const burstDmg = Math.max(1, Math.round(boss.maxHp * 0.15));
+    boss.hp -= burstDmg;
+    boss.bossStunRemaining = Math.max(boss.bossStunRemaining ?? 0, 1.5);
+    boss.empStunTimer = Math.max(boss.empStunTimer, 1.5);
+    boss.bossSweepTelegraphRemaining = 0;
+
+    this.emitShockwave(boss.x, boss.y, 120, PALETTE.warning, 3);
+    this.emitFloatingText(boss.x, boss.y - boss.radius - 22, 'PUNTO DÉBIL DESTRUIDO', PALETTE.warning, 1.2);
+    this.showAlert(`Punto débil destruido (-${burstDmg} PV · Aturdido 1,5 s)`, 2.2);
+    spaceAudio.playBossPhase2();
   }
 
   private applyDamageToTarget(
@@ -1274,7 +1943,14 @@ export class SpaceGameEngine {
     target.hp -= effectiveDamage;
     target.hitFlash = 1;
 
-    const planet = PLANETS[this.anomaliaActiva ? 4 : this.save.planetaActual];
+    if (target.kind === 'jefe') {
+      this.addNovaCharge(Math.min(6, Math.max(1, (effectiveDamage / Math.max(1, target.maxHp)) * 40)));
+      if (target.hp > 0) {
+        this.applyBossWeakpointDamage(target, effectiveDamage, hitX, hitY);
+      }
+    }
+
+    const planet = PLANETS[this.anomaliaActiva ? 6 : this.save.planetaActual];
     this.particleManager.emitHitSparks(
       hitX,
       hitY,
@@ -1284,8 +1960,10 @@ export class SpaceGameEngine {
     this.particleManager.emitDamageNumber(hitX, hitY, effectiveDamage, isCrit);
 
     if (target.hp > 0) {
-      if (target.kind === 'jefe' && target.hp < target.maxHp * 0.5 && !target.bossPhase2Triggered) {
+      if (target.kind === 'jefe' && target.hp <= target.maxHp * 0.5 && !target.bossPhase2Triggered) {
         target.bossPhase2Triggered = true;
+        target.bossPhase = 2;
+        target.bossSweepCooldown = target.bossSweepCooldown ?? 3.0;
         this.emitShockwave(target.x, target.y, 135, PALETTE.warning, 3.2);
         applyWarpGridImpulse(this.warpGrid, target.x, target.y, 210, 26);
         this.shakeIntensity = Math.max(this.shakeIntensity, 5.5);
@@ -1331,6 +2009,7 @@ export class SpaceGameEngine {
     spaceAudio.playDestroy(target.kind !== 'asteroide');
 
     if (target.kind === 'jefe') {
+      this.addNovaCharge(35);
       this.hitstopTimer = 0.065;
       this.shakeIntensity = 10;
       this.spawnLootOrbs(target);
@@ -1338,7 +2017,13 @@ export class SpaceGameEngine {
       return;
     }
 
+    if (this.handleTacticalTargetKilled(target)) {
+      this.addNovaCharge(12);
+      return;
+    }
+
     if (target.kind === 'enemigo') {
+      this.addNovaCharge(target.eliteTrait ? 18 : 9);
       this.shakeIntensity = Math.max(this.shakeIntensity, target.eliteTrait ? 4.2 : 2.2);
       this.save.estadisticas.enemigosDestruidos += 1;
       this.advanceContract('enemigos', 1);
@@ -1347,6 +2032,7 @@ export class SpaceGameEngine {
         this.advanceContract('elites', 1);
       }
     } else {
+      this.addNovaCharge(5);
       this.save.estadisticas.asteroidesDestruidos += 1;
       this.advanceContract('asteroides', 1);
     }
@@ -1368,12 +2054,15 @@ export class SpaceGameEngine {
       }
     } else {
       this.save.objetivosPorPlaneta[this.save.planetaActual] += 1;
+      this.advanceSectorMastery(this.save.planetaActual);
     }
 
     this.spawnLootOrbs(target);
 
     if (!this.hasActiveBoss()) {
-      this.respawnQueue.push(RESPAWN_DELAY_SEC);
+      const mod = PLANETS[this.save.planetaActual].modificador;
+      const delay = !this.anomaliaActiva && mod === 'cinturonEstable' ? RESPAWN_DELAY_SEC / 1.15 : RESPAWN_DELAY_SEC;
+      this.respawnQueue.push(delay);
     }
   }
 
@@ -1388,14 +2077,17 @@ export class SpaceGameEngine {
     this.save.estadisticas.jefesDerrotados += 1;
 
     if (!isAnomalyBoss) {
-      const isFirstTimePlanetClear = planetId === this.save.planetasDesbloqueados && planetId < 4;
+      this.advanceSectorMastery(planetId);
+      const isFirstTimePlanetClear = planetId === this.save.planetasDesbloqueados && planetId < 6;
       if (isFirstTimePlanetClear) {
-        this.save.planetasDesbloqueados = (planetId + 1) as PlanetId;
-        this.showAlert(`Planeta ${planetId + 1} desbloqueado: ${PLANETS[(planetId + 1) as PlanetId].nombre}`, 3.5);
+        const nextId = (planetId + 1) as PlanetId;
+        this.save.planetasDesbloqueados = nextId;
+        const jumpSuffix = planetId === 4 ? ' · ¡Salto Hiperespacial desbloqueado!' : '';
+        this.showAlert(`Sector ${nextId} desbloqueado: ${PLANETS[nextId].nombre}${jumpSuffix}`, 3.5);
       } else {
         this.showAlert(`${boss.name} derrotado: +${formatCredits(directBonus)} y núcleos`, 3.0);
       }
-      if (planetId === 4) {
+      if (planetId === 6) {
         this.save.anomaliaDesbloqueada = true;
       }
     } else {
@@ -1411,7 +2103,7 @@ export class SpaceGameEngine {
     persistSaveData(this.save);
     this.callbacks.onImmediateSave?.();
 
-    if (!isAnomalyBoss && planetId === 4) {
+    if (!isAnomalyBoss && planetId === 6) {
       spaceAudio.playVictory();
       this.callbacks.onVictory?.(this.getSnapshot());
     }
@@ -1517,7 +2209,9 @@ export class SpaceGameEngine {
           clickedTarget.vy,
           PLAYER_PROJECTILE_SPEED * 1.25
         );
-        const manualMult = this.activeEvent?.key === 'tormentaIonica' ? 2.2 : 1.45;
+        const skillBonuses = getSkillTreeBonuses(this.save.skillNodes);
+        const baseManualMult = this.activeEvent?.key === 'tormentaIonica' ? 2.2 : 1.45;
+        const manualMult = baseManualMult * skillBonuses.manualPulseMult;
         this.projectiles.push({
           id: this.nextEntityId++,
           fromPlayer: true,
@@ -1541,21 +2235,35 @@ export class SpaceGameEngine {
     }
   }
 
-  sellAllCargo(): void {
+  venderMineral(mineralId: MineralId, amount?: number): number {
     spaceAudio.unlockFromUserGesture();
-    if (this.save.bodega.unidades <= 0 && this.save.bodega.valorCreditos <= 0) return;
+    const owned = this.save.minerales[mineralId] || 0;
+    if (owned <= 0) return 0;
 
-    const earned = this.save.bodega.valorCreditos;
+    const requested = amount === undefined ? owned : Math.floor(amount);
+    const qty = Math.min(owned, Math.max(0, requested));
+    if (qty <= 0) return 0;
+
+    const unitValue = getMineralSellValue(mineralId, this.save.mejoras.reactorIman, false);
+    const earned = unitValue * qty;
+    this.save.minerales[mineralId] = owned - qty;
     this.save.creditos += earned;
     this.save.estadisticas.creditosTotalesGanados += earned;
-    this.save.bodega.unidades = 0;
-    this.save.bodega.valorCreditos = 0;
-    this.bodegaLlenaAviso = false;
 
-    this.emitFloatingText(SHIP_X, SHIP_Y - 36, `+${formatCredits(earned)}`, PALETTE.positive, 1.15);
+    this.emitFloatingText(SHIP_X, SHIP_Y - 36, `+${formatCredits(earned)}`, PALETTE.positive, 1.1);
     spaceAudio.playSell();
     persistSaveData(this.save);
     this.callbacks.onImmediateSave?.();
+    return earned;
+  }
+
+  toggleMineralProtection(mineralId: MineralId): boolean {
+    spaceAudio.unlockFromUserGesture();
+    const next = !this.save.proteccionMinerales[mineralId];
+    this.save.proteccionMinerales[mineralId] = next;
+    persistSaveData(this.save);
+    this.callbacks.onImmediateSave?.();
+    return next;
   }
 
   buyUpgrade(key: UpgradeKey, amount: UpgradeBuyAmount = 1): boolean {
@@ -1564,39 +2272,23 @@ export class SpaceGameEngine {
     if (!def) return false;
 
     const prevStats = this.getCurrentStats();
-    const maxSteps = def.tipo === 'Único' ? 1 : amount === 'max' ? 50 : amount;
+    const maxSteps = amount === 'max' ? 50 : amount;
     let purchased = 0;
     let highestMilestone: { nivel: number; titulo: string; efecto: string } | null = null;
 
     for (let i = 0; i < maxSteps; i++) {
       const currentLevel = getUpgradeLevel(this.save.mejoras, key);
-      const overdriveLevel = isOverdriveSupported(key)
-        ? this.save.sobremarcha[key as OverdriveKey]
-        : 0;
-      const cost = getUpgradeCost(key, currentLevel, overdriveLevel);
-      if (cost === null || this.save.creditos < cost) break;
+      const cost = getUpgradeCost(key, currentLevel);
+      if (this.save.creditos < cost) break;
 
       this.save.creditos -= cost;
       purchased += 1;
 
-      if (key === 'autoventa') {
-        this.save.mejoras.autoventa = true;
-        if (this.save.bodega.valorCreditos > 0) {
-          this.save.creditos += this.save.bodega.valorCreditos;
-          this.save.estadisticas.creditosTotalesGanados += this.save.bodega.valorCreditos;
-        }
-        this.save.bodega.unidades = 0;
-        this.save.bodega.valorCreditos = 0;
-        this.bodegaLlenaAviso = false;
-      } else if (currentLevel < def.tope) {
-        const nextLv = currentLevel + 1;
-        this.save.mejoras[key as LinearUpgradeKey] = nextLv;
-        const milestone = def.hitos.find((h) => h.nivel === nextLv);
-        if (milestone) {
-          highestMilestone = milestone;
-        }
-      } else if (isOverdriveSupported(key)) {
-        this.save.sobremarcha[key as OverdriveKey] = overdriveLevel + 1;
+      const nextLv = currentLevel + 1;
+      this.save.mejoras[key] = nextLv;
+      const milestone = def.hitos.find((h) => h.nivel === nextLv);
+      if (milestone) {
+        highestMilestone = milestone;
       }
     }
 
@@ -1606,10 +2298,6 @@ export class SpaceGameEngine {
     if (key === 'cascoEscudo') {
       this.cascoActual += nextStats.cascoMax - prevStats.cascoMax;
       this.escudoActual += nextStats.escudoMax - prevStats.escudoMax;
-    }
-    if (key === 'capacidadBodega') {
-      this.bodegaLlenaAviso =
-        !this.save.mejoras.autoventa && this.save.bodega.unidades >= nextStats.capacidadBodega;
     }
 
     if (highestMilestone) {
@@ -1634,6 +2322,58 @@ export class SpaceGameEngine {
     persistSaveData(this.save);
     this.callbacks.onImmediateSave?.();
     return true;
+  }
+
+  comprarNodoHabilidad(nodeId: SkillNodeId): boolean {
+    spaceAudio.unlockFromUserGesture();
+    const node = SKILL_TREE_NODES_MAP[nodeId];
+    if (!node || this.save.skillNodes[nodeId]) return false;
+    if (node.requires && !this.save.skillNodes[node.requires]) return false;
+    if (this.save.creditos < node.creditCost) return false;
+
+    for (const [mineralId, required] of Object.entries(node.mineralCosts) as [
+      MineralId,
+      number,
+    ][]) {
+      if ((this.save.minerales[mineralId] || 0) < required) return false;
+    }
+
+    const prevStats = this.getCurrentStats();
+    this.save.creditos -= node.creditCost;
+    for (const [mineralId, required] of Object.entries(node.mineralCosts) as [
+      MineralId,
+      number,
+    ][]) {
+      this.save.minerales[mineralId] -= required;
+    }
+
+    this.save.skillNodes[nodeId] = true;
+    if (this.save.pinnedSkillNode === nodeId) {
+      this.save.pinnedSkillNode = null;
+    }
+
+    const nextStats = this.getCurrentStats();
+    if (nextStats.cascoMax > prevStats.cascoMax) {
+      this.cascoActual += nextStats.cascoMax - prevStats.cascoMax;
+    }
+    if (nextStats.escudoMax > prevStats.escudoMax) {
+      this.escudoActual += nextStats.escudoMax - prevStats.escudoMax;
+    }
+
+    this.emitShockwave(SHIP_X, SHIP_Y, 120, node.color, 3);
+    this.emitParticles(SHIP_X, SHIP_Y, node.color, 16, 170, 'shard');
+    this.showAlert(`Habilidad desbloqueada: ${node.nombre}`, 3.0);
+    spaceAudio.playMilestone();
+    persistSaveData(this.save);
+    this.callbacks.onImmediateSave?.();
+    return true;
+  }
+
+  fijarObjetivoHabilidad(nodeId: SkillNodeId | null): void {
+    if (nodeId !== null && !(nodeId in SKILL_TREE_NODES_MAP)) return;
+    this.save.pinnedSkillNode = nodeId;
+    persistSaveData(this.save);
+    this.callbacks.onImmediateSave?.();
   }
 
   buyTechNode(key: TechNodeKey): boolean {
@@ -1691,7 +2431,7 @@ export class SpaceGameEngine {
     if (!def) return false;
     if (this.consumableCooldowns[key] > 0) return false;
 
-    const cost = getConsumableCost(key, this.anomaliaActiva ? 4 : this.save.planetaActual);
+    const cost = getConsumableCost(key, this.anomaliaActiva ? 6 : this.save.planetaActual);
     if (this.save.creditos < cost) return false;
 
     this.save.creditos -= cost;
@@ -1715,7 +2455,7 @@ export class SpaceGameEngine {
       this.emitShockwave(SHIP_X, SHIP_Y, 440, PALETTE.shield, 4);
       this.shakeIntensity = 7;
       spaceAudio.playEmp();
-      const planet = PLANETS[this.anomaliaActiva ? 4 : this.save.planetaActual];
+      const planet = PLANETS[this.anomaliaActiva ? 6 : this.save.planetaActual];
       const empBaseDmg = Math.max(stats.danoCanon * 7, Math.round(planet.enemigoPv * 0.55));
       const targetsSnapshot = [...this.targets];
       for (const t of targetsSnapshot) {
@@ -1730,6 +2470,10 @@ export class SpaceGameEngine {
     persistSaveData(this.save);
     this.callbacks.onImmediateSave?.();
     return true;
+  }
+
+  invocarJefe(): boolean {
+    return this.challengeBoss();
   }
 
   challengeBoss(): boolean {
@@ -1750,6 +2494,8 @@ export class SpaceGameEngine {
     this.anomaliaActiva = false;
     this.save.planetaActual = planetId;
     this.orbs = [];
+    this.tacticalEvent = null;
+    this.resetSectorModifierState();
     this.seedPlanetTargets(true);
     const accent = PLANETS[planetId].theme.particleColor;
     this.sectorTransitionTimer = 1;
@@ -1767,6 +2513,8 @@ export class SpaceGameEngine {
 
     this.anomaliaActiva = !this.anomaliaActiva;
     this.orbs = [];
+    this.tacticalEvent = null;
+    this.resetSectorModifierState();
     if (this.anomaliaActiva) {
       this.oleadaAnomalia = 1;
       this.anomalyWaveKills = 0;
@@ -1790,25 +2538,41 @@ export class SpaceGameEngine {
     return true;
   }
 
-  performPrestige(): boolean {
+  saltoHiperespacial(): boolean {
     spaceAudio.unlockFromUserGesture();
-    if (!this.save.anomaliaDesbloqueada) return false;
+    if (!canHyperspaceJump(this.save.planetasDesbloqueados)) return false;
 
+    const fsReward = getSingularityFragmentsEarned(
+      this.save.planetasDesbloqueados,
+      this.save.objetivosPorPlaneta,
+      this.save.estadisticas.creditosTotalesGanados
+    );
     const coreReward = getPrestigeCoreReward(this.save.prestigioNivel, this.save.maxOleadaAnomalia);
     const nextPrestige = this.save.prestigioNivel + 1;
-    const keptNucleos = this.save.nucleos;
+    const keptFs = this.save.fragmentosSingularidad + fsReward;
+    const keptPrestigeNodes = { ...this.save.prestigeNodes };
+    const keptNucleos = this.save.nucleos + coreReward;
     const keptTech = { ...this.save.tecnologia };
+    const keptProtection = { ...this.save.proteccionMinerales };
+    const keptMastery = structuredClone(this.save.sectorMastery);
+    const keptFiebre = { ...this.save.fiebreMineral };
     const keptSilencio = this.save.silencio;
+    const keptAnomaly = this.save.anomaliaDesbloqueada;
     const keptMaxWave = this.save.maxOleadaAnomalia;
     const keptStats = { ...this.save.estadisticas };
     const keptTime = this.save.tiempoJugadoSegundos;
 
     const fresh = createInitialSaveData();
     fresh.prestigioNivel = nextPrestige;
-    fresh.nucleos = keptNucleos + coreReward;
+    fresh.fragmentosSingularidad = keptFs;
+    fresh.prestigeNodes = keptPrestigeNodes;
+    fresh.nucleos = keptNucleos;
     fresh.tecnologia = keptTech;
+    fresh.proteccionMinerales = keptProtection;
+    fresh.sectorMastery = keptMastery;
+    fresh.fiebreMineral = keptFiebre;
     fresh.silencio = keptSilencio;
-    fresh.anomaliaDesbloqueada = true;
+    fresh.anomaliaDesbloqueada = keptAnomaly;
     fresh.maxOleadaAnomalia = keptMaxWave;
     fresh.estadisticas = keptStats;
     fresh.estadisticas.nucleosTotalesGanados += coreReward;
@@ -1828,7 +2592,14 @@ export class SpaceGameEngine {
     this.consumableCooldowns = { sobrecarga: 0, reparacion: 0, emp: 0 };
     this.manualPulseCooldown = 0;
     this.deflectorCooldown = 0;
-    this.bodegaLlenaAviso = false;
+    this.deflectorHeatShieldTimer = 0;
+    this.pointDefenseCooldown = POINT_DEFENSE_INTERVAL_SEC;
+    this.tacticalEvent = null;
+    this.tacticalEventCooldown = 26;
+    this.tacticalOverdriveTimer = 0;
+    this.novaCharge = 0;
+    this.novaActiveRemaining = 0;
+    this.resetSectorModifierState();
     this.activeEvent = null;
     this.meteorStreaks = [];
     this.eventCooldownTimer = 18 + Math.random() * 12;
@@ -1844,10 +2615,39 @@ export class SpaceGameEngine {
     this.emitShockwave(SHIP_X, SHIP_Y, 320, PALETTE.stellarCore, 4);
     this.emitParticles(SHIP_X, SHIP_Y, PALETTE.stellarCore, 28, 220, 'shard');
     this.showAlert(
-      `Salto Hiperespacial nv.${nextPrestige} · +${coreReward} Núcleos y multiplicador permanente`,
+      `Salto Hiperespacial nv.${nextPrestige} · +${fsReward} FS y +${coreReward} Núcleos`,
       3.8
     );
     spaceAudio.playPrestige();
+    persistSaveData(this.save);
+    this.callbacks.onImmediateSave?.();
+    return true;
+  }
+
+  performPrestige(): boolean {
+    return this.saltoHiperespacial();
+  }
+
+  comprarNodoPrestigio(nodeId: PrestigeNodeId): boolean {
+    spaceAudio.unlockFromUserGesture();
+    const def = PRESTIGE_NODES[nodeId];
+    const currentLv = this.save.prestigeNodes[nodeId] || 0;
+    const cost = getPrestigeNodeCost(nodeId, currentLv);
+    if (cost === null || this.save.fragmentosSingularidad < cost) return false;
+
+    const prevStats = this.getCurrentStats();
+    this.save.fragmentosSingularidad -= cost;
+    this.save.prestigeNodes[nodeId] = currentLv + 1;
+
+    const nextStats = this.getCurrentStats();
+    if (nextStats.escudoMax > prevStats.escudoMax) {
+      this.escudoActual += nextStats.escudoMax - prevStats.escudoMax;
+    }
+
+    this.emitShockwave(SHIP_X, SHIP_Y, 110, def.color, 3);
+    this.emitParticles(SHIP_X, SHIP_Y, def.color, 16, 160, 'shard');
+    this.showAlert(`Prestigio: ${def.nombre} nv.${currentLv + 1}`, 2.8);
+    spaceAudio.playMilestone();
     persistSaveData(this.save);
     this.callbacks.onImmediateSave?.();
     return true;
@@ -1862,74 +2662,60 @@ export class SpaceGameEngine {
     return this.save.silencio;
   }
 
+  private resetRuntimeTransientState(): void {
+    const stats = this.getCurrentStats();
+    this.cascoActual = stats.cascoMax;
+    this.escudoActual = stats.escudoMax;
+    this.timeSinceLastHit = SHIELD_REGEN_DELAY_SEC;
+    this.pendingRankUp = false;
+    this.anomaliaActiva = false;
+    this.oleadaAnomalia = 1;
+    this.anomalyWaveKills = 0;
+    this.sobrecargaTimer = 0;
+    this.consumableCooldowns = { sobrecarga: 0, reparacion: 0, emp: 0 };
+    this.manualPulseCooldown = 0;
+    this.deflectorCooldown = 0;
+    this.deflectorHeatShieldTimer = 0;
+    this.pointDefenseCooldown = POINT_DEFENSE_INTERVAL_SEC;
+    this.tacticalEvent = null;
+    this.tacticalEventCooldown = 26;
+    this.tacticalOverdriveTimer = 0;
+    this.novaCharge = 0;
+    this.novaActiveRemaining = 0;
+    this.resetSectorModifierState();
+    this.hitstopTimer = 0;
+    this.shakeIntensity = 0;
+    this.orbs = [];
+    this.beams = [];
+    this.orbCombo = 0;
+    this.orbComboTimer = 0;
+    this.activeEvent = null;
+    this.meteorStreaks = [];
+    this.eventCooldownTimer = 18 + Math.random() * 12;
+    this.particleManager.clear();
+    this.syncFleetUnits();
+    this.seedPlanetTargets(true);
+  }
+
   resetRun(): void {
     clearSaveData();
     this.save = createInitialSaveData();
     this.ensureActiveContract();
     spaceAudio.setMuted(this.save.silencio);
-    const stats = this.getCurrentStats();
-    this.cascoActual = stats.cascoMax;
-    this.escudoActual = stats.escudoMax;
-    this.timeSinceLastHit = SHIELD_REGEN_DELAY_SEC;
-    this.bodegaLlenaAviso = false;
     this.alertaTexto = null;
     this.alertaTimer = 0;
-    this.sobrecargaTimer = 0;
-    this.consumableCooldowns = { sobrecarga: 0, reparacion: 0, emp: 0 };
-    this.manualPulseCooldown = 0;
-    this.deflectorCooldown = 0;
-    this.hitstopTimer = 0;
-    this.shakeIntensity = 0;
-    this.orbs = [];
-    this.beams = [];
-    this.orbCombo = 0;
-    this.orbComboTimer = 0;
-    this.pendingRankUp = false;
-    this.anomaliaActiva = false;
-    this.oleadaAnomalia = 1;
-    this.anomalyWaveKills = 0;
-    this.activeEvent = null;
-    this.meteorStreaks = [];
-    this.eventCooldownTimer = 18 + Math.random() * 12;
-    this.particleManager.clear();
-    this.syncFleetUnits();
-    this.seedPlanetTargets(true);
+    this.resetRuntimeTransientState();
   }
 
-  exportSave(): SaveDataV1 {
+  exportSave(): SaveDataV2 {
     return structuredClone(this.save);
   }
 
-  importSave(validatedSave: SaveDataV1): void {
+  importSave(validatedSave: SaveDataV2): void {
     this.save = structuredClone(validatedSave);
     this.ensureActiveContract();
     spaceAudio.setMuted(this.save.silencio);
-
-    const stats = this.getCurrentStats();
-    this.cascoActual = stats.cascoMax;
-    this.escudoActual = stats.escudoMax;
-    this.timeSinceLastHit = SHIELD_REGEN_DELAY_SEC;
-    this.bodegaLlenaAviso = false;
-    this.pendingRankUp = false;
-    this.anomaliaActiva = false;
-    this.oleadaAnomalia = 1;
-    this.anomalyWaveKills = 0;
-    this.sobrecargaTimer = 0;
-    this.consumableCooldowns = { sobrecarga: 0, reparacion: 0, emp: 0 };
-    this.manualPulseCooldown = 0;
-    this.deflectorCooldown = 0;
-    this.hitstopTimer = 0;
-    this.shakeIntensity = 0;
-    this.orbs = [];
-    this.beams = [];
-    this.orbCombo = 0;
-    this.orbComboTimer = 0;
-    this.activeEvent = null;
-    this.meteorStreaks = [];
-    this.eventCooldownTimer = 18 + Math.random() * 12;
-    this.particleManager.clear();
-    this.syncFleetUnits();
-    this.seedPlanetTargets(true);
+    this.resetRuntimeTransientState();
 
     this.sectorTransitionTimer = 1;
     this.sectorTransitionColor = PALETTE.positive;
@@ -1949,16 +2735,25 @@ export class SpaceGameEngine {
     return {
       creditos: this.save.creditos,
       nucleos: this.save.nucleos,
+      fragmentosSingularidad: this.save.fragmentosSingularidad,
+      prestigeNodes: { ...this.save.prestigeNodes },
       planetaActual: this.save.planetaActual,
       planetasDesbloqueados: this.save.planetasDesbloqueados,
       objetivosPorPlaneta: { ...this.save.objetivosPorPlaneta },
-      bodega: { ...this.save.bodega },
-      bodegaLlenaAviso: this.bodegaLlenaAviso,
+      minerales: { ...this.save.minerales },
+      proteccionMinerales: { ...this.save.proteccionMinerales },
       mejoras: { ...this.save.mejoras },
       sobremarcha: { ...this.save.sobremarcha },
       flota: { ...this.save.flota },
+      fleetFormation: this.save.fleetFormation,
       tecnologia: { ...this.save.tecnologia },
       talentos: { ...this.save.talentos },
+      skillNodes: { ...this.save.skillNodes },
+      pinnedSkillNode: this.save.pinnedSkillNode,
+      sectorMastery: structuredClone(this.save.sectorMastery),
+      fiebreMineral: { ...this.save.fiebreMineral },
+      stationTier: getStationTier(this.save.mejoras, this.save.prestigioNivel),
+      pointDefenseCooldown: this.pointDefenseCooldown,
       rango: this.save.rango,
       xp: this.save.xp,
       xpSiguiente: getXpForNextRank(this.save.rango),
@@ -1973,7 +2768,17 @@ export class SpaceGameEngine {
       stats,
       cascoActual: this.cascoActual,
       escudoActual: this.escudoActual,
-      jefeActivo: boss ? { nombre: boss.name, hp: Math.max(0, boss.hp), maxHp: boss.maxHp } : null,
+      jefeActivo: boss
+        ? {
+            nombre: boss.name,
+            hp: Math.max(0, boss.hp),
+            maxHp: boss.maxHp,
+            phase: boss.bossPhase ?? 1,
+            stunRemaining: boss.bossStunRemaining ?? 0,
+            sweepTelegraphRemaining: boss.bossSweepTelegraphRemaining ?? 0,
+            weakpoints: boss.bossWeakpoints ? boss.bossWeakpoints.map((w) => ({ ...w })) : [],
+          }
+        : null,
       objetivoFijadoNombre: locked ? locked.name : null,
       alertaTexto: this.alertaTexto,
       sobrecargaRestanteSeg: this.sobrecargaTimer,
@@ -1981,7 +2786,6 @@ export class SpaceGameEngine {
       manualPulseCooldown: this.manualPulseCooldown,
       deflectorCooldown: this.deflectorCooldown,
       deflectorMaxCooldown: DEFLECTOR_PULSE_COOLDOWN_SEC,
-      postura: this.save.postura,
       contratoActivo: this.save.contratoActivo ? { ...this.save.contratoActivo } : null,
       rachaOrbes: this.orbCombo,
       eventoActivo:
@@ -1995,6 +2799,10 @@ export class SpaceGameEngine {
               color: eventDef.color,
             }
           : null,
+      sectorModifierState: this.getSectorModifierState(),
+      tacticalEvent: this.getTacticalEventSnapshot(),
+      novaCharge: this.novaCharge,
+      novaActiveRemaining: this.novaActiveRemaining,
     };
   }
 
@@ -2003,6 +2811,13 @@ export class SpaceGameEngine {
     return {
       planetaActual: this.save.planetaActual,
       objetivosPorPlaneta: this.save.objetivosPorPlaneta,
+      stationTier: getStationTier(this.save.mejoras, this.save.prestigioNivel),
+      fleetFormation: this.save.fleetFormation,
+      novaCharge: this.novaCharge,
+      novaActiveRemaining: this.novaActiveRemaining,
+      timeScale: this.novaActiveRemaining > 0 ? 0.6 : 1,
+      sectorModifierState: this.getSectorModifierState(),
+      tacticalEvent: this.getTacticalEventSnapshot(),
       anomaliaActiva: this.anomaliaActiva,
       oleadaAnomalia: this.oleadaAnomalia,
       anomalyWaveKills: this.anomalyWaveKills,
@@ -2029,7 +2844,6 @@ export class SpaceGameEngine {
       stats,
       mejoras: this.save.mejoras,
       tecnologia: this.save.tecnologia,
-      postura: this.save.postura,
       deflectorCooldown: this.deflectorCooldown,
       deflectorMaxCooldown: DEFLECTOR_PULSE_COOLDOWN_SEC,
       droneOrbitAngle: this.droneOrbitAngle,
@@ -2040,7 +2854,6 @@ export class SpaceGameEngine {
       pointerLogicalY: this.pointerLogicalY,
       orbCombo: this.orbCombo,
       orbComboTimer: this.orbComboTimer,
-      bodegaLlenaAviso: this.bodegaLlenaAviso,
       alertaTexto: this.alertaTexto,
       sectorTransitionFlash: this.sectorTransitionTimer,
       sectorTransitionColor: this.sectorTransitionColor,

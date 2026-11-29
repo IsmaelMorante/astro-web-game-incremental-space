@@ -4,45 +4,38 @@ import {
   formatInt,
   getBulkUpgradePreview,
   getNextUpgradeDeltaLabel,
-  getPrestigeCoreReward,
-  getUpgradeCost,
+  getTotalCoreUpgradeLevel,
   getUpgradeEffectLabel,
   getUpgradeLevel,
-  isOverdriveSupported,
 } from '../../game/formulas';
 import {
   PALETTE,
-  PLANETS,
-  PLANET_LIST,
+  STATION_TIERS,
   TECH_TREE_NODES,
   UPGRADE_DEFINITIONS,
-  type PlanetId,
   type TechNodeDefinition,
   type TechNodeKey,
   type UpgradeBuyAmount,
   type UpgradeDefinition,
 } from '../../game/types';
 import { hexToInt, setTextCached } from '../ArenaRenderer';
-import type { UiSnapshot } from '../PanelHeader';
+import { MIN_TOUCH_TARGET_PX } from '../layout';
+import { PIXEL_PALETTE, drawPixelBar, drawPixelPanel, makePixelTextStyle } from '../pixelUi';
 import { sceneBridge } from '../sceneBridge';
+import {
+  TAB_GAP,
+  TAB_PAD_X,
+  createCardButton,
+  drawBtn,
+  drawCardBox,
+  placeBtn,
+  type InteractiveCardBtn,
+  type PanelTabView,
+  type TabMountOptions,
+  type UiSnapshot,
+} from './tabPrimitives';
 
-export interface TabMountOptions {
-  readonly canAcceptClick: (x: number, y: number) => boolean;
-  readonly onEngineMutated?: () => void;
-}
-
-interface InteractiveCardBtn {
-  readonly bg: Phaser.GameObjects.Graphics;
-  readonly zone: Phaser.GameObjects.Zone;
-  readonly label: Phaser.GameObjects.Text;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  hovered: boolean;
-  enabled: boolean;
-  onClick: () => void;
-}
+export type { TabMountOptions } from './tabPrimitives';
 
 interface UpgradeCardRefs {
   readonly def: UpgradeDefinition;
@@ -53,6 +46,7 @@ interface UpgradeCardRefs {
   readonly nextText: Phaser.GameObjects.Text;
   readonly milestoneText: Phaser.GameObjects.Text;
   readonly buyBtn: InteractiveCardBtn;
+  barY: number;
   y: number;
   h: number;
 }
@@ -70,125 +64,20 @@ interface TechNodeRefs {
   hovered: boolean;
 }
 
-const PAD_X = 12;
-const GAP = 8;
-
-function createCardButton(
-  scene: Phaser.Scene,
-  parent: Phaser.GameObjects.Container,
-  canAccept: (x: number, y: number) => boolean,
-  isVisible: () => boolean,
-  onRefresh: () => void,
-  onClick: () => void,
-  fontSize = '10.5px'
-): InteractiveCardBtn {
-  const bg = scene.add.graphics();
-  const label = scene.add
-    .text(0, 0, '', {
-      fontFamily: '"JetBrains Mono", monospace',
-      fontSize,
-      fontStyle: 'bold',
-      color: PALETTE.textPrimary,
-    })
-    .setOrigin(0.5);
-  const zone = scene.add.zone(0, 0, 40, 26).setOrigin(0).setInteractive({
-    useHandCursor: true,
-  });
-
-  parent.add([bg, zone, label]);
-
-  const btn: InteractiveCardBtn = {
-    bg,
-    zone,
-    label,
-    x: 0,
-    y: 0,
-    w: 40,
-    h: 26,
-    hovered: false,
-    enabled: true,
-    onClick,
-  };
-
-  zone.on('pointerover', () => {
-    if (!isVisible()) return;
-    btn.hovered = true;
-    onRefresh();
-  });
-  zone.on('pointerout', () => {
-    btn.hovered = false;
-    onRefresh();
-  });
-  zone.on('pointerup', (pointer: Phaser.Input.Pointer) => {
-    if (!isVisible() || !btn.enabled || !canAccept(pointer.x, pointer.y)) return;
-    btn.onClick();
-  });
-
-  return btn;
-}
-
-function placeBtn(btn: InteractiveCardBtn, x: number, y: number, w: number, h: number): void {
-  btn.x = x;
-  btn.y = y;
-  btn.w = w;
-  btn.h = h;
-  btn.zone.setPosition(x, y).setSize(w, h);
-  btn.label.setPosition(x + w / 2, y + h / 2);
-}
-
-function drawBtn(
-  btn: InteractiveCardBtn,
-  text: string,
-  fill: number,
-  border: number,
-  textColor: string,
-  enabled: boolean
-): void {
-  btn.enabled = enabled;
-  if (btn.zone.input) {
-    btn.zone.input.cursor = enabled ? 'pointer' : 'not-allowed';
-  }
-  btn.bg.clear();
-  btn.bg.fillStyle(fill, enabled ? 0.96 : 0.65);
-  btn.bg.fillRoundedRect(btn.x, btn.y, btn.w, btn.h, 4);
-  btn.bg.lineStyle(1.2, border, enabled && btn.hovered ? 1 : 0.8);
-  btn.bg.strokeRoundedRect(btn.x, btn.y, btn.w, btn.h, 4);
-  setTextCached(btn.label, text, textColor);
-}
-
-function setBtnVisible(btn: InteractiveCardBtn, visible: boolean): void {
-  btn.bg.setVisible(visible);
-  btn.zone.setVisible(visible);
-  btn.label.setVisible(visible);
-}
-
-export class UpgradesTab {
+export class UpgradesTab implements PanelTabView {
   private readonly container: Phaser.GameObjects.Container;
   private readonly options: TabMountOptions;
 
-  private readonly contractBg: Phaser.GameObjects.Graphics;
-  private readonly contractHeaderText: Phaser.GameObjects.Text;
-  private readonly contractRewardText: Phaser.GameObjects.Text;
-  private readonly contractTitleText: Phaser.GameObjects.Text;
-  private readonly contractProgressText: Phaser.GameObjects.Text;
-
-  private readonly sectorSectionText: Phaser.GameObjects.Text;
-  private readonly sectorBtns: InteractiveCardBtn[] = [];
-  private readonly sectorStatusText: Phaser.GameObjects.Text;
-  private readonly bossBtn: InteractiveCardBtn;
-  private readonly anomalyBtn: InteractiveCardBtn;
-  private readonly prestigeBtn: InteractiveCardBtn;
-
+  private readonly stationSummaryText: Phaser.GameObjects.Text;
   private readonly upgradesSectionText: Phaser.GameObjects.Text;
   private readonly amountBtns: { amount: UpgradeBuyAmount; btn: InteractiveCardBtn }[] = [];
   private readonly upgradeCards: UpgradeCardRefs[] = [];
 
   private width = 340;
-  private contentHeight = 600;
+  private contentHeight = 640;
   private visible = true;
   private buyAmount: UpgradeBuyAmount = 1;
   private lastSnapshot: UiSnapshot | null = null;
-  private lastLayoutSignature = '';
   private destroyed = false;
 
   constructor(
@@ -205,104 +94,16 @@ export class UpgradesTab {
     };
     const isVis = () => this.visible && !this.destroyed;
 
-    const ox = (size: string, color: string = PALETTE.textPrimary) =>
-      scene.add.text(0, 0, '', {
-        fontFamily: '"Oxanium", sans-serif',
-        fontSize: size,
-        fontStyle: 'bold',
-        color,
-      });
-    const mono = (size: string, color: string = PALETTE.textSecondary, bold = false) =>
-      scene.add.text(0, 0, '', {
-        fontFamily: '"JetBrains Mono", monospace',
-        fontSize: size,
-        fontStyle: bold ? 'bold' : 'normal',
-        color,
-      });
+    const titlePx = (size: number, color: string = PALETTE.textPrimary) =>
+      scene.add.text(0, 0, '', makePixelTextStyle(size, color));
+    const mono = (size: number, color: string = PALETTE.textSecondary, bold = false) =>
+      scene.add.text(0, 0, '', makePixelTextStyle(size, color, { bold }));
 
-    this.contractBg = scene.add.graphics();
-    this.contractHeaderText = mono('9.5px', PALETTE.shipAndDrone, true);
-    this.contractRewardText = mono('10px', PALETTE.positive, true).setOrigin(1, 0);
-    this.contractTitleText = ox('12px', PALETTE.textPrimary);
-    this.contractProgressText = mono('10px', PALETTE.textSecondary, true).setOrigin(1, 0);
-    this.container.add([
-      this.contractBg,
-      this.contractHeaderText,
-      this.contractRewardText,
-      this.contractTitleText,
-      this.contractProgressText,
-    ]);
+    this.stationSummaryText = mono(10, PALETTE.shipAndDrone, true);
+    this.upgradesSectionText = mono(10, PALETTE.textSecondary, true);
+    this.container.add([this.stationSummaryText, this.upgradesSectionText]);
 
-    this.sectorSectionText = mono('10px', PALETTE.textSecondary, true);
-    this.sectorStatusText = mono('10px', PALETTE.textSecondary);
-    this.container.add([this.sectorSectionText, this.sectorStatusText]);
-
-    for (const planet of PLANET_LIST) {
-      const pid: PlanetId = planet.id;
-      this.sectorBtns.push(
-        createCardButton(
-          scene,
-          this.container,
-          options.canAcceptClick,
-          isVis,
-          refresh,
-          () => {
-            const engine = sceneBridge.getEngine();
-            if (!engine) return;
-            engine.selectPlanet(pid);
-            this.options.onEngineMutated?.();
-          },
-          '10.5px'
-        )
-      );
-    }
-
-    this.bossBtn = createCardButton(
-      scene,
-      this.container,
-      options.canAcceptClick,
-      isVis,
-      refresh,
-      () => {
-        const engine = sceneBridge.getEngine();
-        if (!engine) return;
-        engine.challengeBoss();
-        this.options.onEngineMutated?.();
-      },
-      '11px'
-    );
-
-    this.anomalyBtn = createCardButton(
-      scene,
-      this.container,
-      options.canAcceptClick,
-      isVis,
-      refresh,
-      () => {
-        const engine = sceneBridge.getEngine();
-        if (!engine) return;
-        engine.toggleAnomaly();
-        this.options.onEngineMutated?.();
-      },
-      '10.5px'
-    );
-
-    this.prestigeBtn = createCardButton(
-      scene,
-      this.container,
-      options.canAcceptClick,
-      isVis,
-      refresh,
-      () => {
-        sceneBridge.setActiveModal('PRESTIGE_CONFIRM');
-      },
-      '10.5px'
-    );
-
-    this.upgradesSectionText = mono('10px', PALETTE.textSecondary, true);
-    this.container.add(this.upgradesSectionText);
-
-    const amounts: UpgradeBuyAmount[] = [1, 5, 'max'];
+    const amounts: UpgradeBuyAmount[] = [1, 10, 'max'];
     for (const amt of amounts) {
       const btn = createCardButton(
         scene,
@@ -321,11 +122,11 @@ export class UpgradesTab {
 
     for (const def of UPGRADE_DEFINITIONS) {
       const bg = scene.add.graphics();
-      const titleText = ox('12.5px', PALETTE.textPrimary);
-      const levelText = mono('10px', PALETTE.shipAndDrone, true).setOrigin(1, 0);
-      const effectText = mono('10.5px', PALETTE.textPrimary);
-      const nextText = mono('10px', PALETTE.positive);
-      const milestoneText = mono('9.5px', PALETTE.textSecondary);
+      const titleText = titlePx(13, PALETTE.textPrimary);
+      const levelText = mono(11, PALETTE.shipAndDrone, true).setOrigin(1, 0);
+      const effectText = mono(11, PALETTE.textPrimary);
+      const nextText = mono(10, PALETTE.positive);
+      const milestoneText = mono(10, PALETTE.mineralGold);
       this.container.add([bg, titleText, levelText, effectText, nextText, milestoneText]);
 
       const buyBtn = createCardButton(
@@ -340,7 +141,7 @@ export class UpgradesTab {
           engine.buyUpgrade(def.key, this.buyAmount);
           this.options.onEngineMutated?.();
         },
-        '10.5px'
+        '11px'
       );
 
       this.upgradeCards.push({
@@ -352,17 +153,18 @@ export class UpgradesTab {
         nextText,
         milestoneText,
         buyBtn,
+        barY: 0,
         y: 0,
-        h: 92,
+        h: 132,
       });
     }
 
-    this.layoutAll(null);
+    this.layoutAll();
   }
 
   setWidth(width: number): number {
     this.width = Math.max(260, width);
-    this.layoutAll(this.lastSnapshot);
+    this.layoutAll();
     if (this.lastSnapshot) this.renderSnapshot(this.lastSnapshot);
     return this.contentHeight;
   }
@@ -370,10 +172,6 @@ export class UpgradesTab {
   update(snapshot: UiSnapshot): number {
     if (this.destroyed) return this.contentHeight;
     this.lastSnapshot = snapshot;
-    const sig = this.computeLayoutSignature(snapshot);
-    if (sig !== this.lastLayoutSignature) {
-      this.layoutAll(snapshot);
-    }
     this.renderSnapshot(snapshot);
     return this.contentHeight;
   }
@@ -389,219 +187,61 @@ export class UpgradesTab {
     this.container.destroy(true);
   }
 
-  private computeLayoutSignature(s: UiSnapshot): string {
-    const planet = PLANETS[s.planetaActual];
-    const progress = s.objetivosPorPlaneta[s.planetaActual];
-    const canBoss = !s.anomaliaActiva && s.jefeActivo === null && progress >= planet.umbralJefe;
-    return `${this.width}:${s.contratoActivo !== null}:${canBoss}:${s.anomaliaDesbloqueada}`;
-  }
-
-  private layoutAll(s: UiSnapshot | null): void {
-    this.lastLayoutSignature = s ? this.computeLayoutSignature(s) : `${this.width}:init`;
-    const innerW = this.width - PAD_X * 2;
+  private layoutAll(): void {
+    const innerW = this.width - TAB_PAD_X * 2;
     let y = 10;
 
-    if (!s || s.contratoActivo !== null) {
-      this.contractHeaderText.setPosition(PAD_X + 10, y + 7);
-      this.contractRewardText.setPosition(PAD_X + innerW - 10, y + 7);
-      this.contractTitleText.setPosition(PAD_X + 10, y + 22);
-      this.contractProgressText.setPosition(PAD_X + innerW - 10, y + 24);
-      y += 58 + GAP;
-    }
+    this.stationSummaryText.setPosition(TAB_PAD_X, y);
+    y += 18;
 
-    this.sectorSectionText.setPosition(PAD_X, y);
-    y += 16;
-
-    const secBtnGap = 5;
-    const secBtnW = Math.floor((innerW - secBtnGap * 3) / 4);
-    this.sectorBtns.forEach((btn, idx) => {
-      const w = idx === 3 ? innerW - secBtnW * 3 - secBtnGap * 3 : secBtnW;
-      placeBtn(btn, PAD_X + idx * (secBtnW + secBtnGap), y, w, 28);
-    });
-    y += 34;
-
-    const planet = s ? PLANETS[s.planetaActual] : PLANETS[1];
-    const progress = s ? s.objetivosPorPlaneta[s.planetaActual] : 0;
-    const showBossBtn = s !== null && !s.anomaliaActiva && s.jefeActivo === null && progress >= planet.umbralJefe;
-
-    if (showBossBtn) {
-      setBtnVisible(this.bossBtn, true);
-      placeBtn(this.bossBtn, PAD_X, y, innerW, 28);
-      this.sectorStatusText.setVisible(false);
-      y += 34;
-    } else {
-      setBtnVisible(this.bossBtn, false);
-      this.sectorStatusText.setPosition(PAD_X, y);
-      y += 18;
-    }
-
-    if (s?.anomaliaDesbloqueada) {
-      setBtnVisible(this.anomalyBtn, true);
-      setBtnVisible(this.prestigeBtn, true);
-      const halfW = Math.floor((innerW - 6) / 2);
-      placeBtn(this.anomalyBtn, PAD_X, y, halfW, 28);
-      placeBtn(this.prestigeBtn, PAD_X + halfW + 6, y, innerW - halfW - 6, 28);
-      y += 34;
-    } else {
-      setBtnVisible(this.anomalyBtn, false);
-      setBtnVisible(this.prestigeBtn, false);
-    }
-
-    y += 4;
-    this.upgradesSectionText.setPosition(PAD_X, y + 4);
-    const amtW = 36;
+    this.upgradesSectionText.setPosition(TAB_PAD_X, y + 14);
+    const amtW = 46;
     const amtGap = 4;
     this.amountBtns.forEach((entry, idx) => {
-      const bx = PAD_X + innerW - (3 - idx) * amtW - (2 - idx) * amtGap;
-      placeBtn(entry.btn, bx, y, amtW, 22);
+      const bx = TAB_PAD_X + innerW - (3 - idx) * amtW - (2 - idx) * amtGap;
+      placeBtn(entry.btn, bx, y, amtW, MIN_TOUCH_TARGET_PX);
     });
-    y += 28;
+    y += MIN_TOUCH_TARGET_PX + 8;
 
     for (const card of this.upgradeCards) {
-      const hasMilestones = card.def.hitos.length > 0;
-      const cardH = hasMilestones ? 96 : 78;
+      const cardH = 134;
       card.y = y;
       card.h = cardH;
-      card.titleText.setPosition(PAD_X + 10, y + 8);
-      card.levelText.setPosition(PAD_X + innerW - 10, y + 9);
-      card.effectText.setPosition(PAD_X + 10, y + 26);
-      card.nextText.setPosition(PAD_X + 10, y + 42);
-      if (hasMilestones) {
-        card.milestoneText.setVisible(true).setPosition(PAD_X + 10, y + 57);
-      } else {
-        card.milestoneText.setVisible(false);
-      }
+      card.titleText.setPosition(TAB_PAD_X + 10, y + 8);
+      card.levelText.setPosition(TAB_PAD_X + innerW - 10, y + 9);
+      card.effectText.setPosition(TAB_PAD_X + 10, y + 27);
+      card.nextText.setPosition(TAB_PAD_X + 10, y + 43);
+      card.milestoneText.setPosition(TAB_PAD_X + 10, y + 59);
+      card.barY = y + 75;
 
-      const btnW = Math.min(138, Math.floor(innerW * 0.43));
-      placeBtn(card.buyBtn, PAD_X + innerW - btnW - 10, y + cardH - 32, btnW, 24);
-      y += cardH + GAP;
+      placeBtn(
+        card.buyBtn,
+        TAB_PAD_X + 10,
+        y + cardH - MIN_TOUCH_TARGET_PX - 8,
+        innerW - 20,
+        MIN_TOUCH_TARGET_PX
+      );
+      y += cardH + TAB_GAP;
     }
 
     this.contentHeight = y + 6;
   }
 
   private renderSnapshot(s: UiSnapshot): void {
-    const innerW = this.width - PAD_X * 2;
-    this.renderContractCard(s, innerW);
-    this.renderSectorControls(s, innerW);
-    this.renderUpgradeCards(s, innerW);
-  }
+    const innerW = this.width - TAB_PAD_X * 2;
+    const totalLv = getTotalCoreUpgradeLevel(s.mejoras);
+    const tierDef = STATION_TIERS[s.stationTier];
 
-  private renderContractCard(s: UiSnapshot, innerW: number): void {
-    const g = this.contractBg;
-    g.clear();
-    const contract = s.contratoActivo;
-    if (!contract) {
-      this.contractHeaderText.setVisible(false);
-      this.contractRewardText.setVisible(false);
-      this.contractTitleText.setVisible(false);
-      this.contractProgressText.setVisible(false);
-      return;
-    }
-
-    const y = 10;
-    g.fillStyle(0x060b16, 0.96);
-    g.fillRoundedRect(PAD_X, y, innerW, 58, 6);
-    g.lineStyle(1.2, hexToInt(PALETTE.shipAndDrone), 0.55);
-    g.strokeRoundedRect(PAD_X, y, innerW, 58, 6);
-
-    const reward =
-      contract.recompensaNucleos > 0
-        ? `+${formatCredits(contract.recompensaCreditos)} +${contract.recompensaNucleos} Núc.`
-        : `+${formatCredits(contract.recompensaCreditos)}`;
-    setTextCached(this.contractHeaderText, 'CONTRATO DE SECTOR', PALETTE.shipAndDrone);
-    setTextCached(this.contractRewardText, reward, PALETTE.positive);
-    setTextCached(this.contractTitleText, contract.titulo, PALETTE.textPrimary);
     setTextCached(
-      this.contractProgressText,
-      `${formatInt(contract.progreso)} / ${formatInt(contract.meta)}`,
-      PALETTE.textSecondary
+      this.stationSummaryText,
+      `Chasis T${tierDef.tier}: ${tierDef.nombre} · ${formatInt(totalLv)} nv.`,
+      PALETTE.shipAndDrone
     );
-
-    const pct = Math.max(0, Math.min(1, contract.progreso / Math.max(1, contract.meta)));
-    g.fillStyle(0x101829, 1);
-    g.fillRoundedRect(PAD_X + 10, y + 44, innerW - 20, 5, 2);
-    g.fillStyle(hexToInt(PALETTE.positive), 1);
-    g.fillRoundedRect(PAD_X + 10, y + 44, (innerW - 20) * pct, 5, 2);
-  }
-
-  private renderSectorControls(s: UiSnapshot, _innerW: number): void {
-    setTextCached(this.sectorSectionText, 'SECTORES PLANETARIOS', PALETTE.textSecondary);
-
-    PLANET_LIST.forEach((planet, idx) => {
-      const btn = this.sectorBtns[idx];
-      const unlocked = planet.id <= s.planetasDesbloqueados;
-      const active = !s.anomaliaActiva && s.planetaActual === planet.id;
-      const label = unlocked ? `P${planet.id}` : `🔒 P${planet.id}`;
-      drawBtn(
-        btn,
-        label,
-        active ? 0x092433 : unlocked ? 0x09101d : 0x05080f,
-        active ? hexToInt(PALETTE.shipAndDrone) : unlocked ? 0x223456 : 0x131c30,
-        active ? PALETTE.shipAndDrone : unlocked ? PALETTE.textPrimary : PALETTE.textSecondary,
-        unlocked
-      );
-    });
-
-    const planet = PLANETS[s.planetaActual];
-    const progress = s.objetivosPorPlaneta[s.planetaActual];
-    if (this.bossBtn.zone.visible) {
-      drawBtn(
-        this.bossBtn,
-        `⚔ Desafiar jefe: ${planet.jefeNombre}`,
-        0x260814,
-        hexToInt(PALETTE.boss),
-        '#FFE4E6',
-        true
-      );
-    } else if (s.anomaliaActiva) {
-      setTextCached(
-        this.sectorStatusText,
-        `Anomalía Infinita · Oleada ${s.oleadaAnomalia} (Máx ${s.maxOleadaAnomalia})`,
-        PALETTE.stellarCore
-      );
-    } else if (s.jefeActivo) {
-      setTextCached(
-        this.sectorStatusText,
-        `Combate jefe: ${s.jefeActivo.nombre}`,
-        PALETTE.boss
-      );
-    } else {
-      setTextCached(
-        this.sectorStatusText,
-        `${planet.nombre}: ${formatInt(progress)}/${formatInt(planet.umbralJefe)} para jefe`,
-        PALETTE.textSecondary
-      );
-    }
-
-    if (s.anomaliaDesbloqueada) {
-      drawBtn(
-        this.anomalyBtn,
-        s.anomaliaActiva ? 'Salir Anomalía' : 'Anomalía Infinita',
-        s.anomaliaActiva ? 0x230a38 : 0x0e0920,
-        hexToInt(PALETTE.stellarCore),
-        PALETTE.stellarCore,
-        true
-      );
-
-      const coreReward = getPrestigeCoreReward(s.prestigioNivel, s.maxOleadaAnomalia);
-      drawBtn(
-        this.prestigeBtn,
-        `Salto (+${coreReward} Núc.)`,
-        0x1d0b2b,
-        hexToInt(PALETTE.warning),
-        PALETTE.warning,
-        true
-      );
-    }
-  }
-
-  private renderUpgradeCards(s: UiSnapshot, innerW: number): void {
-    setTextCached(this.upgradesSectionText, 'MEJORAS DE NAVE', PALETTE.textSecondary);
+    setTextCached(this.upgradesSectionText, 'MEJORAS INFINITAS', PALETTE.textSecondary);
 
     for (const entry of this.amountBtns) {
       const selected = this.buyAmount === entry.amount;
-      const text = entry.amount === 'max' ? 'MÁX' : `×${entry.amount}`;
+      const text = entry.amount === 'max' ? 'MAX' : `×${entry.amount}`;
       drawBtn(
         entry.btn,
         text,
@@ -613,105 +253,88 @@ export class UpgradesTab {
     }
 
     for (const card of this.upgradeCards) {
-      const def = card.def;
-      const level = getUpgradeLevel(s.mejoras, def.key);
-      const odLevel = isOverdriveSupported(def.key) ? s.sobremarcha[def.key] : 0;
-      const isAtCap = level >= def.tope;
-      const isOverdrive = isAtCap && isOverdriveSupported(def.key);
+      this.renderUpgradeCard(card, s, innerW);
+    }
+  }
 
-      const preview = getBulkUpgradePreview(
-        def.key,
-        level,
-        odLevel,
-        this.buyAmount,
-        s.creditos
-      );
-      const singleCost = getUpgradeCost(def.key, level, odLevel);
-      const affordable =
-        !preview.isMaxed && preview.totalCost !== null && s.creditos >= preview.totalCost;
+  private renderUpgradeCard(card: UpgradeCardRefs, s: UiSnapshot, innerW: number): void {
+    const def = card.def;
+    const level = getUpgradeLevel(s.mejoras, def.key);
+    const odLevel = s.sobremarcha[def.key];
 
-      const g = card.bg;
-      g.clear();
-      g.fillStyle(0x060b16, 0.96);
-      g.fillRoundedRect(PAD_X, card.y, innerW, card.h, 6);
-      const cardBorder = isOverdrive
+    const preview = getBulkUpgradePreview(
+      def.key,
+      level,
+      odLevel,
+      this.buyAmount,
+      s.creditos
+    );
+    const affordable = !preview.isMaxed && s.creditos >= preview.totalCost;
+
+    const cardBorder =
+      odLevel > 0
         ? hexToInt(PALETTE.stellarCore)
         : affordable
-          ? 0x264473
+          ? hexToInt(PALETTE.positive)
           : 0x162238;
-      g.lineStyle(1.1, cardBorder, 0.9);
-      g.strokeRoundedRect(PAD_X, card.y, innerW, card.h, 6);
+    drawCardBox(card.bg, TAB_PAD_X, card.y, innerW, card.h, cardBorder);
 
-      setTextCached(card.titleText, def.nombre, PALETTE.textPrimary);
+    setTextCached(card.titleText, def.nombre, PALETTE.textPrimary);
 
-      const lvText =
-        def.tipo === 'Único'
-          ? level >= 1
-            ? 'ACTIVA'
-            : 'ÚNICO'
-          : odLevel > 0
-            ? `Nv.${level}/${def.tope} · SM +${odLevel}`
-            : `Nv.${level}/${def.tope}`;
+    const lvText = odLevel > 0 ? `Nv.${level} · SM +${odLevel}` : `Nv.${level}`;
+    setTextCached(
+      card.levelText,
+      lvText,
+      odLevel > 0 ? PALETTE.stellarCore : PALETTE.shipAndDrone
+    );
+
+    setTextCached(
+      card.effectText,
+      getUpgradeEffectLabel(def.key, level, odLevel),
+      PALETTE.textPrimary
+    );
+
+    const nextLabel = getNextUpgradeDeltaLabel(def.key, level, odLevel);
+    setTextCached(card.nextText, `Sig.: ${nextLabel}`, PALETTE.positive);
+
+    const nextBreakpoint = (Math.floor(level / 10) + 1) * 10;
+    const decadeProgress = level % 10;
+    const barRatio = decadeProgress / 10;
+
+    if (def.key === 'reactorIman' && level < 5) {
       setTextCached(
-        card.levelText,
-        lvText,
-        odLevel > 0 ? PALETTE.stellarCore : isAtCap ? PALETTE.positive : PALETTE.shipAndDrone
+        card.milestoneText,
+        `Auto-Refinado nv.5 (${level}/5) · ×2,0 nv.10 (${decadeProgress}/10)`,
+        PALETTE.warning
       );
-
+    } else {
+      const namedMilestone = def.hitos.find((h) => h.nivel === nextBreakpoint);
+      const effectLabel = namedMilestone ? namedMilestone.titulo : '×2,0 potencia';
       setTextCached(
-        card.effectText,
-        getUpgradeEffectLabel(def.key, level, odLevel, s.mejoras.autoventa),
-        PALETTE.textPrimary
+        card.milestoneText,
+        `Hito ×2,0 nv.${nextBreakpoint} (${decadeProgress}/10) · ${effectLabel}`,
+        PALETTE.mineralGold
       );
-
-      const nextLabel = getNextUpgradeDeltaLabel(
-        def.key,
-        level,
-        isOverdrive,
-        s.mejoras.autoventa
-      );
-      setTextCached(
-        card.nextText,
-        nextLabel ? `Sig.: ${nextLabel}` : 'Mejora completada',
-        isOverdrive ? PALETTE.stellarCore : nextLabel ? PALETTE.positive : PALETTE.textSecondary
-      );
-
-      if (def.hitos.length > 0) {
-        const nextMilestone = def.hitos.find((h) => level < h.nivel);
-        const milestoneStr = nextMilestone
-          ? `Hito nv.${nextMilestone.nivel}: ${nextMilestone.efecto}`
-          : `Todos los hitos (${def.hitos.length}/${def.hitos.length}) ✓`;
-        setTextCached(
-          card.milestoneText,
-          milestoneStr,
-          nextMilestone ? PALETTE.mineralGold : PALETTE.positive
-        );
-      }
-
-      if (preview.isMaxed || singleCost === null || preview.totalCost === null) {
-        drawBtn(card.buyBtn, 'MÁXIMO', 0x06261a, hexToInt(PALETTE.positive), PALETTE.positive, false);
-      } else {
-        const prefix = preview.levels > 1 ? `+${preview.levels} · ` : isOverdrive ? 'SM · ' : '';
-        drawBtn(
-          card.buyBtn,
-          `${prefix}${formatCredits(preview.totalCost)}`,
-          affordable ? (isOverdrive ? 0x1d0b2e : 0x092234) : 0x070b14,
-          affordable
-            ? hexToInt(isOverdrive ? PALETTE.stellarCore : PALETTE.shipAndDrone)
-            : 0x1a2742,
-          affordable
-            ? isOverdrive
-              ? PALETTE.stellarCore
-              : PALETTE.shipAndDrone
-            : PALETTE.textSecondary,
-          affordable
-        );
-      }
     }
+
+    const barW = innerW - 20;
+    drawPixelBar(card.bg, TAB_PAD_X + 10, card.barY, barW, 5, barRatio, hexToInt(PALETTE.mineralGold), {
+      frameWidth: 1,
+    });
+
+    const prefix = preview.levels > 1 ? `+${preview.levels} · ` : '';
+    drawBtn(
+      card.buyBtn,
+      `Mejorar ${prefix}(${formatCredits(preview.totalCost)})`,
+      affordable ? 0x0c7a56 : PIXEL_PALETTE.disabledFill,
+      affordable ? 0x34d399 : 0x1a2742,
+      affordable ? '#F8FAFC' : PALETTE.textSecondary,
+      affordable
+    );
   }
 }
 
-export class TechTreeTab {
+export class TechTreeTab implements PanelTabView {
   private readonly container: Phaser.GameObjects.Container;
   private readonly options: TabMountOptions;
 
@@ -729,7 +352,7 @@ export class TechTreeTab {
 
   private selectedKey: TechNodeKey = 'imanCuantico';
   private width = 340;
-  private contentHeight = 460;
+  private contentHeight = 480;
   private visible = true;
   private lastSnapshot: UiSnapshot | null = null;
   private destroyed = false;
@@ -748,38 +371,22 @@ export class TechTreeTab {
     };
     const isVis = () => this.visible && !this.destroyed;
 
-    const ox = (size: string, color: string = PALETTE.textPrimary) =>
-      scene.add.text(0, 0, '', {
-        fontFamily: '"Oxanium", sans-serif',
-        fontSize: size,
-        fontStyle: 'bold',
-        color,
-      });
-    const mono = (size: string, color: string = PALETTE.textSecondary, bold = false) =>
-      scene.add.text(0, 0, '', {
-        fontFamily: '"JetBrains Mono", monospace',
-        fontSize: size,
-        fontStyle: bold ? 'bold' : 'normal',
-        color,
-      });
+    const titlePx = (size: number, color: string = PALETTE.textPrimary) =>
+      scene.add.text(0, 0, '', makePixelTextStyle(size, color));
+    const mono = (size: number, color: string = PALETTE.textSecondary, bold = false) =>
+      scene.add.text(0, 0, '', makePixelTextStyle(size, color, { bold }));
 
-    this.headerTitleText = mono('10px', PALETTE.textSecondary, true);
-    this.coresBadgeText = mono('11px', PALETTE.stellarCore, true).setOrigin(1, 0);
+    this.headerTitleText = mono(10, PALETTE.textSecondary, true);
+    this.coresBadgeText = mono(11, PALETTE.stellarCore, true).setOrigin(1, 0);
     this.linesGraphics = scene.add.graphics();
     this.container.add([this.headerTitleText, this.coresBadgeText, this.linesGraphics]);
 
     for (const def of TECH_TREE_NODES) {
       const bg = scene.add.graphics();
       const titleText = scene.add
-        .text(0, 0, def.nombre, {
-          fontFamily: '"Oxanium", sans-serif',
-          fontSize: '10.5px',
-          fontStyle: 'bold',
-          color: PALETTE.textPrimary,
-          align: 'center',
-        })
+        .text(0, 0, def.nombre, makePixelTextStyle(11, PALETTE.textPrimary, { align: 'center' }))
         .setOrigin(0.5, 0);
-      const costText = mono('9.5px', PALETTE.stellarCore, true).setOrigin(0.5, 1);
+      const costText = mono(10, PALETTE.stellarCore, true).setOrigin(0.5, 1);
       const zone = scene.add.zone(0, 0, 80, 64).setOrigin(0).setInteractive({
         useHandCursor: true,
       });
@@ -817,14 +424,10 @@ export class TechTreeTab {
     }
 
     this.inspectorBg = scene.add.graphics();
-    this.inspectorTitleText = ox('13px', PALETTE.textPrimary);
-    this.inspectorBranchText = mono('10px', PALETTE.stellarCore, true).setOrigin(1, 0);
-    this.inspectorDescText = scene.add.text(0, 0, '', {
-      fontFamily: '"DM Sans", sans-serif',
-      fontSize: '11.5px',
-      color: PALETTE.textSecondary,
-    });
-    this.inspectorReqText = mono('10px', PALETTE.textSecondary);
+    this.inspectorTitleText = titlePx(13, PALETTE.textPrimary);
+    this.inspectorBranchText = mono(10, PALETTE.stellarCore, true).setOrigin(1, 0);
+    this.inspectorDescText = scene.add.text(0, 0, '', makePixelTextStyle(11, PALETTE.textSecondary, { bold: false }));
+    this.inspectorReqText = mono(10, PALETTE.textSecondary);
     this.container.add([
       this.inspectorBg,
       this.inspectorTitleText,
@@ -877,11 +480,11 @@ export class TechTreeTab {
   }
 
   private layoutAll(): void {
-    const innerW = this.width - PAD_X * 2;
+    const innerW = this.width - TAB_PAD_X * 2;
     let y = 12;
 
-    this.headerTitleText.setPosition(PAD_X, y);
-    this.coresBadgeText.setPosition(PAD_X + innerW, y - 1);
+    this.headerTitleText.setPosition(TAB_PAD_X, y);
+    this.coresBadgeText.setPosition(TAB_PAD_X + innerW, y - 1);
     y += 22;
 
     const colGap = 8;
@@ -890,7 +493,7 @@ export class TechTreeTab {
     const cellH = 68;
 
     for (const node of this.nodes) {
-      const nx = PAD_X + node.def.col * (cellW + colGap);
+      const nx = TAB_PAD_X + node.def.col * (cellW + colGap);
       const ny = y + node.def.row * (cellH + rowGap);
       node.x = nx;
       node.y = ny;
@@ -904,19 +507,25 @@ export class TechTreeTab {
 
     y += 3 * cellH + 2 * rowGap + 14;
 
-    const inspectorH = 134;
-    this.inspectorTitleText.setPosition(PAD_X + 12, y + 10);
-    this.inspectorBranchText.setPosition(PAD_X + innerW - 12, y + 12);
+    const inspectorH = 148;
+    this.inspectorTitleText.setPosition(TAB_PAD_X + 12, y + 10);
+    this.inspectorBranchText.setPosition(TAB_PAD_X + innerW - 12, y + 12);
     this.inspectorDescText.setWordWrapWidth(innerW - 24);
-    this.inspectorDescText.setPosition(PAD_X + 12, y + 32);
-    this.inspectorReqText.setPosition(PAD_X + 12, y + 76);
-    placeBtn(this.unlockBtn, PAD_X + 12, y + inspectorH - 36, innerW - 24, 28);
+    this.inspectorDescText.setPosition(TAB_PAD_X + 12, y + 32);
+    this.inspectorReqText.setPosition(TAB_PAD_X + 12, y + 76);
+    placeBtn(
+      this.unlockBtn,
+      TAB_PAD_X + 12,
+      y + inspectorH - MIN_TOUCH_TARGET_PX - 8,
+      innerW - 24,
+      MIN_TOUCH_TARGET_PX
+    );
 
     this.contentHeight = y + inspectorH + 14;
   }
 
   private renderSnapshot(s: UiSnapshot): void {
-    const innerW = this.width - PAD_X * 2;
+    const innerW = this.width - TAB_PAD_X * 2;
     setTextCached(this.headerTitleText, 'MATRIZ TECNOLÓGICA', PALETTE.textSecondary);
     setTextCached(this.coresBadgeText, `${formatInt(s.nucleos)} Núcleos`, PALETTE.stellarCore);
 
@@ -961,12 +570,12 @@ export class TechTreeTab {
             ? hexToInt(PALETTE.stellarCore)
             : 0x1c2a45;
 
-      const g = node.bg;
-      g.clear();
-      g.fillStyle(fill, 0.96);
-      g.fillRoundedRect(node.x, node.y, node.w, node.h, 6);
-      g.lineStyle(selected ? 2 : 1.3, border, node.hovered || selected ? 1 : 0.85);
-      g.strokeRoundedRect(node.x, node.y, node.w, node.h, 6);
+      drawPixelPanel(node.bg, node.x, node.y, node.w, node.h, {
+        fill,
+        bevelTop: node.hovered || selected ? hexToInt(PALETTE.shipAndDrone) : border,
+        accentColor: selected ? hexToInt(PALETTE.shipAndDrone) : undefined,
+        clear: true,
+      });
 
       setTextCached(
         node.titleText,
@@ -985,21 +594,22 @@ export class TechTreeTab {
     const reqsMet = sel.requisitos.every((r) => s.tecnologia[r]);
     const canBuy = !unlocked && reqsMet && s.nucleos >= sel.costeNucleos;
 
-    const inspectorY = this.contentHeight - 148;
-    const ig = this.inspectorBg;
-    ig.clear();
-    ig.fillStyle(0x060b16, 0.96);
-    ig.fillRoundedRect(PAD_X, inspectorY, innerW, 134, 6);
-    ig.lineStyle(
-      1.2,
+    const inspectorY = this.contentHeight - 162;
+    drawCardBox(
+      this.inspectorBg,
+      TAB_PAD_X,
+      inspectorY,
+      innerW,
+      148,
       unlocked
         ? hexToInt(PALETTE.positive)
         : canBuy
           ? hexToInt(PALETTE.stellarCore)
           : hexToInt(PALETTE.shipAndDrone),
+      0x060b16,
+      0.96,
       0.75
     );
-    ig.strokeRoundedRect(PAD_X, inspectorY, innerW, 134, 6);
 
     setTextCached(this.inspectorTitleText, sel.nombre, PALETTE.textPrimary);
     setTextCached(this.inspectorBranchText, sel.rama.toUpperCase(), PALETTE.stellarCore);

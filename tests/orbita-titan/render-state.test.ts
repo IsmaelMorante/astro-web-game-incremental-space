@@ -290,42 +290,21 @@ describe('Órbita Titán — RenderFrameState y paridad de combate (R2, R4, R5, 
     }
 
     const snapAfter = engine.getSnapshot();
-    expect(snapAfter.bodega.unidades + snapAfter.estadisticas.creditosTotalesGanados).toBeGreaterThan(
-      0
-    );
+    const collectedMinerals = Object.values(snapAfter.minerales).reduce((sum, n) => sum + n, 0);
+    expect(snapAfter.estadisticas.creditosTotalesGanados).toBeGreaterThan(0);
+    expect(collectedMinerals).toBeGreaterThan(0);
 
     engine.setPointerPosition(null, null);
     expect(engine.getRenderFrameState().pointerLogicalX).toBeNull();
     expect(engine.getRenderFrameState().pointerLogicalY).toBeNull();
   });
 
-  it('R5, R6: cambio de postura, deflector y alternancia de modo de apuntado se reflejan en getRenderFrameState()', () => {
+  it('R5, R6: deflector y alternancia de modo de apuntado se reflejan en getRenderFrameState()', () => {
     const engine = new SpaceGameEngine(createInitialSaveData());
 
-    // 1. Cambio de postura (equilibrada -> asalto -> escudo)
+    // 1. Activación del pulso deflector y respeto de cooldown
     const baseFrame = engine.getRenderFrameState();
-    expect(baseFrame.postura).toBe('equilibrada');
-
-    engine.setStance('asalto');
-    const assaultFrame = engine.getRenderFrameState();
-    expect(assaultFrame.postura).toBe('asalto');
-    expect(assaultFrame.stats.danoCanon).toBeGreaterThan(baseFrame.stats.danoCanon);
-    expect(assaultFrame.shockwaves.some((sw) => sw.color === PALETTE.enemy)).toBe(true);
-
-    engine.setStance('escudo');
-    const shieldFrame = engine.getRenderFrameState();
-    expect(shieldFrame.postura).toBe('escudo');
-    expect(shieldFrame.stats.regenCombatePorSeg).toBeGreaterThan(
-      baseFrame.stats.regenCombatePorSeg
-    );
-    expect(shieldFrame.stats.regenFueraCombatePorSeg).toBeGreaterThan(
-      baseFrame.stats.regenFueraCombatePorSeg
-    );
-    expect(shieldFrame.stats.radioIman).toBe(baseFrame.stats.radioIman + 90);
-    expect(shieldFrame.stats.reduccionDano).toBeCloseTo(baseFrame.stats.reduccionDano + 0.1, 6);
-
-    // 2. Activación del pulso deflector y respeto de cooldown
-    expect(shieldFrame.deflectorCooldown).toBe(0);
+    expect(baseFrame.deflectorCooldown).toBe(0);
     expect(engine.triggerDeflectorPulse()).toBe(true);
 
     const postDeflectorFrame = engine.getRenderFrameState();
@@ -336,7 +315,7 @@ describe('Órbita Titán — RenderFrameState y paridad de combate (R2, R4, R5, 
     );
     expect(engine.triggerDeflectorPulse()).toBe(false);
 
-    // 3. Alternancia de modo de apuntado (automático <-> fijado)
+    // 2. Alternancia de modo de apuntado (automático <-> fijado)
     expect(postDeflectorFrame.lockedTargetId).toBeNull();
     expect(engine.cycleTarget()).toBe(true);
     const firstLockId = engine.getRenderFrameState().lockedTargetId;

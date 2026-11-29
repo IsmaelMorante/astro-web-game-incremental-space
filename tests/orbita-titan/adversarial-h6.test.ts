@@ -11,7 +11,7 @@ import {
   validateSaveData,
 } from '../../src/features/orbita-titan/game/storage';
 import {
-  SAVE_STORAGE_KEY,
+  STORAGE_KEY,
   createInitialSaveData,
 } from '../../src/features/orbita-titan/game/types';
 
@@ -115,7 +115,7 @@ describe('Adversarial H6.1 (R11) — storage.ts resiliencia ante corrupción, in
     expect(() => loadSaveData()).not.toThrow();
     const loaded = loadSaveData();
     expect(loaded.hasExistingSave).toBe(false);
-    expect(loaded.data.version).toBe(1);
+    expect(loaded.data.version).toBe(2);
 
     expect(() => persistSaveData(createInitialSaveData())).not.toThrow();
     expect(() => clearSaveData()).not.toThrow();
@@ -188,7 +188,10 @@ describe('Adversarial H6.1 (R11) — storage.ts resiliencia ante corrupción, in
     expect(validateSaveData({ ...base, creditos: -1 })).toBeNull();
     expect(validateSaveData({ ...base, planetaActual: 3, planetasDesbloqueados: 1 })).toBeNull();
     expect(validateSaveData({ ...base, rango: 0 })).toBeNull();
-    expect(validateSaveData({ ...base, mejoras: { ...base.mejoras, danoCanon: 999 } })).toBeNull();
+    expect(validateSaveData({ ...base, mejoras: { ...base.mejoras, danoCanon: -1 } })).toBeNull();
+    expect(
+      validateSaveData({ ...base, prestigeNodes: { ...base.prestigeNodes, ecoFlota: 11 } })
+    ).toBeNull();
     expect(validateSaveData({ ...base, estadisticas: { ...base.estadisticas, mejorDps: -5 } })).toBeNull();
   });
 
@@ -245,7 +248,7 @@ describe('Adversarial H6.1 (R11) — storage.ts resiliencia ante corrupción, in
     };
 
     for (const payload of [legacyPrototypeSave, fullEnglishSave]) {
-      const store = new Map<string, string>([[SAVE_STORAGE_KEY, JSON.stringify(payload)]]);
+      const store = new Map<string, string>([[STORAGE_KEY, JSON.stringify(payload)]]);
       vi.stubGlobal('window', {
         localStorage: {
           getItem: (k: string) => store.get(k) ?? null,
@@ -256,7 +259,8 @@ describe('Adversarial H6.1 (R11) — storage.ts resiliencia ante corrupción, in
 
       expect(() => loadSaveData()).not.toThrow();
       const loaded = loadSaveData();
-      expect(loaded.data.version).toBe(1);
+      expect(loaded.hasExistingSave).toBe(false);
+      expect(loaded.data.version).toBe(2);
     }
   });
 
